@@ -102,6 +102,13 @@
       .catch(() => { if (!notaP) notaP = "Sin conexión: se muestra la última parashá guardada."; });
   }
 
+  const resumenCompleto = (i = P) => {
+    const r = typeof RESUMENES !== "undefined" && RESUMENES[i], d = datos(i);
+    if (!r || !d) return d ? semanaLista(d) : "";
+    return `<h2 class="titulo-sec">📜 Resumen completo de ${nombreP(i)}</h2>
+      <ol class="resumen">${r.map((t, k) => `<li><h3><span class="num-aliya" style="background:${["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#90a4ae"][k]}">${k + 1}</span>${d.al[k][0]} ${d.al[k][1]}</h3>
+        <p>${t}</p><p class="sub">📖 Aliyá ${k + 1} · ${d.al[k][3]}</p></li>`).join("")}</ol>`;
+  };
   const semanaLista = (d) => `<h2 class="titulo-sec">📅 La semana día por día</h2>
     <ol class="semana">${d.al.map((a, k) => `<li class="${k + 1 === aliyaHoy() ? "es-hoy" : ""}"><details ${k + 1 === aliyaHoy() ? "open" : ""}>
       <summary><span class="dia">${DIAS[k]}</span><span>${a[0]} ${a[1]}</span>${k + 1 === aliyaHoy() ? '<span class="insignia">Hoy</span>' : ""}</summary>
@@ -115,7 +122,7 @@
     const acciones = [
       tarjeta("#1e88e5", "#/parasha", "📖", "La historia", !x ? "Resumen de la parashá" : esNino() ? "Con colores y el Mashíaj" : "Estudio y el Mashíaj"),
       x ? tarjeta("#f9a825", "#/parasha/colorear", "🎨", "Colorear", "Dibujo de " + p[1]) : "",
-      x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "Arma la escena") : "",
+      x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "4 imágenes · 2 formas de jugar") : "",
       tarjeta("#00897b", "#/juego/aventura", "🛡️", "Guardianes del Pacto", d ? "Tablero de " + p[1] : "Tablero con muñequitos"),
       tarjeta("#8e24aa", "#/juego/quien", "🎭", "¿Quién soy?", d ? "Mímica de la aliyá de hoy" : "Mímica en la frente"),
       tarjeta("#d81b60", "#/juegos", "🎮", "Más juegos", d ? "Todos de " + p[1] : "De toda la Torá")
@@ -196,16 +203,16 @@
         <section class="cuento">${x.n.map(t => `<p>${colores(t)}</p>`).join("")}</section>
         <p class="fila">
           <a class="btn oro" href="#/parasha/colorear">🎨 Colorear</a>
-          <a class="btn" href="#/parasha/rompe">🧩 Rompecabezas</a>
+          <a class="btn" href="#/parasha/rompe">🧩 Rompecabezas (4 imágenes)</a>
           <a class="btn linea" href="${pdfParasha()}" download>⬇ Hojas para imprimir</a></p>
-        ${d ? semanaLista(d) : ""}
+        ${resumenCompleto()}
         <section class="palabra"><span class="texto-hebreo" lang="he">${x.pal[0]}</span><p><strong>${x.pal[1]}</strong> significa <strong>${x.pal[2]}</strong><br><small>Palabra de la parashá</small></p></section>
         <section class="verso"><small>Para memorizar</small><br><q>${x.frase.split(" — ")[0]}</q><cite>${x.frase.split(" — ")[1] || ""}</cite></section>
         <section class="caja pregunta"><h3>💬 Para conversar</h3><ul>${x.pn.map(q => `<li>${q}</li>`).join("")}</ul></section>
         ${mashiaj(d ? d.mk : x.m, d ? `<details class="mas"><summary>Para leer con papá y mamá</summary><p>${x.m}</p></details>` : "")}`;
     } else {
       cuerpo = `<p style="font-size:1.1rem">${p[4]}</p>
-        ${d ? semanaLista(d) : ""}
+        ${resumenCompleto()}
         <h2 class="titulo-sec">🔎 Tres ideas para profundizar</h2>
         <ol class="ideas">${x.j.map(t => `<li>${t}</li>`).join("")}</ol>
         <section class="palabra"><span class="texto-hebreo" lang="he">${x.pal[0]}</span><p><strong>${x.pal[1]}</strong> significa <strong>${x.pal[2]}</strong><br><small>${x.frase}</small></p></section>
@@ -214,7 +221,7 @@
           <p class="opciones">${mezclar(q[1]).map(o => `<button class="opcion">${o}</button>`).join("")}</p><p class="aviso"></p></section>`).join("")}</section>
         <section class="caja pregunta"><h3>🎯 Reto de la semana</h3><p>${x.reto}</p></section>
         <p class="fila">
-          <a class="btn" href="#/parasha/rompe">🧩 Rompecabezas</a>
+          <a class="btn" href="#/parasha/rompe">🧩 Rompecabezas (4 imágenes)</a>
           <a class="btn linea" href="${pdfParasha()}" download>⬇ Hoja de estudio (PDF)</a></p>
         ${mashiaj(x.m)}`;
     }
@@ -267,53 +274,144 @@
     $("#ejemplo").addEventListener("click", (e) => { ejemplo = !ejemplo; e.target.textContent = ejemplo ? "✏️ Volver a mi dibujo" : "👀 Ver ejemplo"; aplicar(); });
   }
 
-  /* ---------- Rompecabezas (un dibujo distinto por parashá, con niveles) ---------- */
+  /* ---------- Imágenes para los rompecabezas (400 × 300) ---------- */
+  const partirTexto = (t, max) => {
+    const out = []; let l = "";
+    for (const w of t.split(" ")) { if ((l + " " + w).trim().length > max && l) { out.push(l); l = w; } else l = (l + " " + w).trim(); }
+    if (l) out.push(l); return out;
+  };
+  const estrellaDavid = (cx, cy, r, color, op) => {
+    const tri = (giro) => [0, 1, 2].map(k => { const a = (giro + k * 120 - 90) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1); }).join(" ");
+    return `<g fill="none" stroke="${color}" stroke-width="${(r / 9).toFixed(1)}" opacity="${op}"><polygon points="${tri(0)}"/><polygon points="${tri(60)}"/></g>`;
+  };
+  function mosaicoSVG(i) {
+    const d = datos(i), p = PARASHOT[i];
+    const pos = [[62, 132], [154, 132], [246, 132], [338, 132], [108, 226], [200, 226], [292, 226]];
+    const F = "font-family:Nunito,'Segoe UI',system-ui,sans-serif";
+    let s = `<defs><linearGradient id="mosG${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2a6f"/><stop offset="1" stop-color="#1e63c6"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#mosG${i})"/>${estrellaDavid(200, 175, 120, "#ffffff", .07)}`;
+    [[30, 80], [370, 76], [20, 280], [380, 286], [200, 92], [150, 290]].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="2" fill="#ffe082" opacity=".8"/>`; });
+    s += `<rect x="20" y="10" width="360" height="54" rx="14" fill="#f2b705" stroke="#5d3a12" stroke-width="2.5"/>
+      <text x="200" y="36" text-anchor="middle" style="${F};font-size:19px;font-weight:800" fill="#3e2723">PARASHÁ ${i + 1} · ${esc(p[1].toUpperCase())}</text>
+      <text x="200" y="54" text-anchor="middle" style="${F};font-size:11px;font-weight:700" fill="#5d3a12">«${esc(p[2])}» · las 7 aliyot</text>
+      <polyline points="${pos.map(q => q.join(",")).join(" ")}" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" opacity=".7"/>`;
+    d.al.forEach((a, k) => {
+      const [x, y] = pos[k], ls = partirTexto(a[1], 17), l1 = ls[0], l2 = ls.slice(1).join(" ");
+      s += `<circle cx="${x}" cy="${y}" r="33" fill="${COLORES_ETAPA[k]}" stroke="#ffffff" stroke-width="3"/>
+        <circle cx="${x}" cy="${y}" r="26" fill="#fffaf0"/>
+        <text x="${x}" y="${y + 9}" text-anchor="middle" style="font-size:25px">${a[0]}</text>
+        <circle cx="${x + 24}" cy="${y - 24}" r="10" fill="#13233f" stroke="#ffffff" stroke-width="2"/>
+        <text x="${x + 24}" y="${y - 20}" text-anchor="middle" style="${F};font-size:11px;font-weight:800" fill="#ffffff">${k + 1}</text>
+        <text x="${x}" y="${y + 47}" text-anchor="middle" style="${F};font-size:9.5px;font-weight:800" fill="#ffffff">${esc(l1 || "")}</text>
+        ${l2 ? `<text x="${x}" y="${y + 58}" text-anchor="middle" style="${F};font-size:9.5px;font-weight:800" fill="#ffffff">${esc(l2)}</text>` : ""}`;
+    });
+    return s;
+  }
+  function cartelSVG(i) {
+    const x = plus(i), p = PARASHOT[i], [t, r] = x.frase.split(" — ");
+    const F = "font-family:Nunito,'Segoe UI',system-ui,sans-serif";
+    const lineas = partirTexto("«" + t + "»", 30), y0 = 168 - (lineas.length - 1) * 11;
+    return `<defs><linearGradient id="carG${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1f4d"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#carG${i})"/>
+      <rect x="12" y="12" width="376" height="276" rx="16" fill="none" stroke="#f2b705" stroke-width="4"/>
+      <rect x="22" y="22" width="356" height="256" rx="11" fill="none" stroke="#f2b705" stroke-width="1.5" opacity=".7"/>
+      ${estrellaDavid(46, 46, 16, "#f2b705", .9)}${estrellaDavid(354, 46, 16, "#f2b705", .9)}${estrellaDavid(46, 254, 16, "#f2b705", .9)}${estrellaDavid(354, 254, 16, "#f2b705", .9)}
+      <text x="200" y="82" text-anchor="middle" direction="rtl" style="font-family:'SBL Hebrew','Noto Serif Hebrew','Times New Roman',serif;font-size:46px;font-weight:700" fill="#f2b705">${x.pal[0]}</text>
+      <text x="200" y="106" text-anchor="middle" style="${F};font-size:13px;font-weight:700" fill="#ffe9a0">${esc(x.pal[1])} · ${esc(x.pal[2])}</text>
+      <line x1="120" y1="120" x2="280" y2="120" stroke="#f2b705" stroke-width="1.5"/>
+      ${lineas.map((l, k) => `<text x="200" y="${y0 + k * 22}" text-anchor="middle" style="${F};font-size:17px;font-weight:800" fill="#ffffff">${esc(l)}</text>`).join("")}
+      <text x="200" y="${y0 + lineas.length * 22 + 6}" text-anchor="middle" style="${F};font-size:12px;font-weight:700" fill="#ffe082">${esc(r || "")}</text>
+      <text x="200" y="272" text-anchor="middle" style="${F};font-size:10px;font-weight:800;letter-spacing:.6px" fill="#9fb6e8">PARASHÁ ${i + 1} · ${esc(p[1].toUpperCase())}</text>`;
+  }
+  function imagenesRompe(i) {
+    const x = plus(i), d = datos(i), L = [];
+    const pint = guardado.get("color_" + i, null), tieneColor = !!(pint && pint.some(c => c !== "#ffffff"));
+    L.push({ id: "escena", nombre: "La escena", W: 400, H: 300, color: tieneColor, capa: (mio) => {
+      const caja = document.createElement("div"); caja.innerHTML = dibujoSVG(i);
+      if (mio && tieneColor) caja.querySelectorAll(".p").forEach((s, k) => { if (pint[k]) s.setAttribute("fill", pint[k]); });
+      return caja.querySelector("g").outerHTML; } });
+    if (d) L.push({ id: "aliyot", nombre: "Las 7 aliyot", W: 400, H: 300, capa: () => mosaicoSVG(i) });
+    if (x) L.push({ id: "verso", nombre: "El versículo", W: 400, H: 300, capa: () => cartelSVG(i) });
+    if (d) {
+      const t = svgTablero(d, armarTablero(d, i), `PARASHÁ ${i + 1} · ${nombreP(i).toUpperCase()}`);
+      const interior = t.svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(' id="fichas"', "");
+      L.push({ id: "tablero", nombre: "El tablero", W: t.W, H: t.H, capa: () => interior });
+    }
+    return L;
+  }
+
+  /* ---------- Rompecabezas: varias imágenes por parashá y dos formas de jugar ---------- */
   function rompe() {
     const i = P;
     if (!plus(i)) { location.hash = "#/parasha"; return; }
-    const niveles = esNino() ? [[3, 2, "Fácil · 6"], [3, 3, "Medio · 9"], [4, 3, "Difícil · 12"]]
-                             : [[3, 3, "Medio · 9"], [4, 4, "Difícil · 16"], [5, 4, "Experto · 20"]];
-    let nv = guardado.get("rompe_nv_" + zona, esNino() ? 1 : 1);
-    if (!(nv >= 0 && nv < niveles.length)) nv = 1;
-    const pint = guardado.get("color_" + i, null);
-    const tieneColor = !!(pint && pint.some(c => c !== "#ffffff"));
-    let usarMio = tieneColor && guardado.get("rompe_mio", true);
+    const imgs = imagenesRompe(i);
+    let im = imgs.findIndex(m => m.id === guardado.get("rompe_img", "escena")); if (im < 0) im = 0;
+    let modo = guardado.get("rompe_modo", "cambiar");
+    let nv = guardado.get("rompe_nv_" + zona, 1); if (!(nv >= 0 && nv <= 2)) nv = 1;
+    let usarMio = guardado.get("rompe_mio", true);
+    const hechos = guardado.get("rompe_hechos_" + i, {});
 
     function empezar() {
-      const [C, F] = niveles[nv], total = C * F, w = 400 / C, h = 300 / F;
-      const caja = document.createElement("div"); caja.innerHTML = dibujoSVG(i);
-      if (usarMio) caja.querySelectorAll(".p").forEach((s, k) => { if (pint[k]) s.setAttribute("fill", pint[k]); });
-      const capa = caja.querySelector("g").outerHTML;
-      let orden = mezclar([...Array(total).keys()]);
-      while (orden.every((v, k) => v === k)) orden = mezclar(orden);
+      const img = imgs[im], vertical = img.H > img.W;
+      const niveles = vertical
+        ? (esNino() ? [[2, 3, "Fácil · 6"], [3, 3, "Medio · 9"], [3, 4, "Difícil · 12"]] : [[3, 3, "Medio · 9"], [3, 4, "Difícil · 12"], [4, 5, "Experto · 20"]])
+        : (esNino() ? [[3, 2, "Fácil · 6"], [3, 3, "Medio · 9"], [4, 3, "Difícil · 12"]] : [[3, 3, "Medio · 9"], [4, 4, "Difícil · 16"], [5, 4, "Experto · 20"]]);
+      const [C, F] = modo === "girar" ? (vertical ? [2, 3] : [4, 3]) : niveles[nv];
+      const w = img.W / C, h = img.H / F, total = C * F, capa = img.capa(usarMio);
+      let orden = [...Array(total).keys()], rot = Array(total).fill(0);
+      if (modo === "girar") {
+        rot = rot.map(() => Math.random() < 0.15 ? 0 : [90, 180, 270][Math.floor(Math.random() * 3)]);
+        if (rot.every(r => r === 0)) rot[0] = 90;
+      } else { orden = mezclar(orden); while (orden.every((v, k) => v === k)) orden = mezclar(orden); }
       let elegido = -1, movs = 0, listo = false;
+      const premio = modo === "girar" ? 3 : nv + 2;
       const pieza = (v) => `<svg viewBox="${(v % C) * w} ${Math.floor(v / C) * h} ${w} ${h}" preserveAspectRatio="none">${capa}</svg>`;
-      const premio = nv + 2;
-      function pinta() {
-        main.innerHTML = `<a class="volver" href="#/parasha">← ${nombreP(i)}</a>
-          <h1>🧩 Rompecabezas: ${nombreP(i)}</h1>
-          <p class="fila niveles">${niveles.map((n, k) => `<button class="btn ${k === nv ? "oro" : "linea"} nivel" data-k="${k}">${n[2]}</button>`).join("")}</p>
-          ${tieneColor ? `<p class="fila"><label class="interruptor"><input type="checkbox" id="mio" ${usarMio ? "checked" : ""}> Usar mi dibujo coloreado</label></p>` : ""}
-          <p class="sub">${listo ? "" : `Toca dos piezas para cambiarlas de lugar. ${total} piezas · ${movs} movimientos`}</p>
+
+      main.innerHTML = `<a class="volver" href="#/parasha">← ${nombreP(i)}</a>
+        <h1>🧩 Rompecabezas de ${nombreP(i)}</h1>
+        <p class="sub">${imgs.length} imágenes y 2 formas de jugar. Elige una imagen:</p>
+        <section class="galeria">${imgs.map((m, k) => `<button class="mini ${k === im ? "activa" : ""}" data-k="${k}" aria-label="${m.nombre}">
+          <svg viewBox="0 0 ${m.W} ${m.H}" preserveAspectRatio="xMidYMid meet">${m.capa(usarMio)}</svg>
+          <span>${m.nombre}${hechos[m.id + "-cambiar"] || hechos[m.id + "-girar"] ? " ✅" : ""}</span></button>`).join("")}</section>
+        <p class="fila modos"><button class="btn ${modo === "cambiar" ? "oro" : "linea"} modo" data-m="cambiar">🔀 Intercambiar piezas</button>
+          <button class="btn ${modo === "girar" ? "oro" : "linea"} modo" data-m="girar">🔄 Girar piezas</button></p>
+        ${modo === "cambiar" ? `<p class="fila niveles">${niveles.map((n, k) => `<button class="btn ${k === nv ? "oro" : "linea"} nivel" data-k="${k}">${n[2]}</button>`).join("")}</p>`
+          : `<p class="sub">Toca cada pieza para girarla hasta que todas queden derechas.</p>`}
+        ${img.color ? `<p class="fila"><label class="interruptor"><input type="checkbox" id="mio" ${usarMio ? "checked" : ""}> Usar mi dibujo coloreado</label></p>`
+          : img.id === "escena" ? '<p class="fila"><a class="btn linea" href="#/parasha/colorear">🎨 Colorea primero y arma tu propio dibujo</a></p>' : ""}
+        <section id="area"></section>
+        <p class="fila"><a class="btn linea" href="${pdfParasha(i)}" download>⬇ Rompecabezas para imprimir y recortar</a></p>`;
+
+      function pintaArea() {
+        $("#area").innerHTML = `<p class="sub">${listo ? "" : modo === "girar" ? `${total} piezas · ${movs} giros` : `Toca dos piezas para cambiarlas de lugar. ${total} piezas · ${movs} movimientos`}</p>
           <section class="rompe ${listo ? "listo" : ""}" style="grid-template-columns:repeat(${C},1fr)">${orden.map((v, k) =>
-            `<button class="pieza ${k === elegido ? "elegida" : ""}" style="aspect-ratio:${w}/${h}" data-k="${k}" aria-label="Pieza ${k + 1}">${pieza(v)}</button>`).join("")}</section>
-          <p class="aviso" aria-live="polite">${listo ? `🎉 ¡Lo armaste en ${movs} movimientos! +${premio} ⭐` : ""}</p>
-          <p class="fila">${listo ? '<button class="btn oro" id="otra">Armar otra vez</button>' : ""}
-            ${tieneColor ? "" : '<a class="btn" href="#/parasha/colorear">🎨 Colorea primero y arma tu dibujo</a>'}
-            <a class="btn linea" href="${pdfParasha(i)}" download>⬇ Rompecabezas para recortar</a></p>`;
-        main.querySelectorAll(".nivel").forEach(b => b.addEventListener("click", () => { nv = +b.dataset.k; guardado.set("rompe_nv_" + zona, nv); empezar(); }));
-        const m = $("#mio"); if (m) m.addEventListener("change", () => { usarMio = m.checked; guardado.set("rompe_mio", usarMio); empezar(); });
-        if (listo) return $("#otra").addEventListener("click", empezar);
-        main.querySelectorAll(".pieza").forEach(b => b.addEventListener("click", () => {
+            `<button class="pieza ${k === elegido ? "elegida" : ""}" style="aspect-ratio:${w}/${h}" data-k="${k}" aria-label="Pieza ${k + 1}"><span class="giro" style="transform:rotate(${rot[k]}deg)">${pieza(v)}</span></button>`).join("")}</section>
+          <p class="aviso" aria-live="polite">${listo ? `🎉 ¡Lo armaste en ${movs} ${modo === "girar" ? "giros" : "movimientos"}! +${premio} ⭐` : ""}</p>
+          ${listo ? `<p class="fila"><button class="btn oro" id="otra">Armar otra vez</button>${imgs.length > 1 ? '<button class="btn" id="sigImg">Siguiente imagen ➜</button>' : ""}</p>` : ""}`;
+        if (listo) {
+          $("#otra").addEventListener("click", empezar);
+          const s = $("#sigImg"); if (s) s.addEventListener("click", () => { im = (im + 1) % imgs.length; guardado.set("rompe_img", imgs[im].id); empezar(); });
+          return;
+        }
+        $("#area").querySelectorAll(".pieza").forEach(b => b.addEventListener("click", () => {
           const k = +b.dataset.k;
-          if (elegido < 0) { elegido = k; return pinta(); }
-          if (elegido !== k) { [orden[elegido], orden[k]] = [orden[k], orden[elegido]]; movs++; }
-          elegido = -1;
-          if (orden.every((v, n) => v === n)) { listo = true; ganar(premio); }
-          pinta();
+          if (modo === "girar") { rot[k] = (rot[k] + 90) % 360; movs++; }
+          else {
+            if (elegido < 0) { elegido = k; return pintaArea(); }
+            if (elegido !== k) { [orden[elegido], orden[k]] = [orden[k], orden[elegido]]; movs++; }
+            elegido = -1;
+          }
+          if (orden.every((v, n) => v === n) && rot.every(r => r === 0)) {
+            listo = true; ganar(premio); hechos[img.id + "-" + modo] = true; guardado.set("rompe_hechos_" + i, hechos);
+          }
+          pintaArea();
         }));
       }
-      pinta();
+      pintaArea();
+      main.querySelectorAll(".mini").forEach(b => b.addEventListener("click", () => { im = +b.dataset.k; guardado.set("rompe_img", imgs[im].id); empezar(); }));
+      main.querySelectorAll(".modo").forEach(b => b.addEventListener("click", () => { modo = b.dataset.m; guardado.set("rompe_modo", modo); empezar(); }));
+      main.querySelectorAll(".nivel").forEach(b => b.addEventListener("click", () => { nv = +b.dataset.k; guardado.set("rompe_nv_" + zona, nv); empezar(); }));
+      const m = $("#mio"); if (m) m.addEventListener("change", () => { usarMio = m.checked; guardado.set("rompe_mio", usarMio); empezar(); });
     }
     empezar();
   }
@@ -353,7 +451,7 @@
       t("#1e88e5", "memoria", "🧠", "Memoria", "Dibujos de " + p[1]),
       t("#43a047", "sopa", "🔎", "Sopa de letras", "Palabras de " + p[1]),
       t("#f9a825", "ordena", "🔢", "Ordena la semana", "¿Qué pasó primero?"),
-      x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "La escena de " + p[1]) : "",
+      x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "4 imágenes de " + p[1]) : "",
       x ? tarjeta("#f6c85f", "#/parasha/colorear", "🎨", "Colorear", "El dibujo de " + p[1]) : ""
     ] : [
       t("#d81b60", "trivia", "⏱️", "Desafío contra reloj", "Preguntas de " + p[1]),
@@ -362,12 +460,12 @@
       t("#5e35b1", "oculta", "🕯️", "Palabra oculta", "Palabras hebreas de " + p[1]),
       t("#1e88e5", "memoria", "🧠", "Memoria en hebreo", "Palabra y significado"),
       t("#43a047", "sopa", "🔎", "Sopa de letras experta", "También en diagonal"),
-      x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "Hasta 20 piezas") : ""
+      x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "4 imágenes · hasta 20 piezas") : ""
     ];
     main.innerHTML = `<p class="antetitulo">Juegos de la parashá</p><h1>${p[1]}</h1>
       <p class="sub">Hoy es ${diaHoy()} · aliyá ${h}: ${d.al[h - 1][0]} ${d.al[h - 1][1]}</p>
       <a class="tarjeta destacada" href="#/juego/aventura"><span class="ico">🛡️</span><strong>Los Guardianes del Pacto · ${p[1]}</strong>
-        <small>Tablero propio de esta parashá con muñequitos · 49 casillas · 7 etapas, una por día</small></a>
+        <small>Tablero propio de esta parashá con muñequitos · 49 casillas · preguntas y penitencias</small></a>
       <a class="tarjeta destacada morada" href="#/juego/quien"><span class="ico">🎭</span><strong>¿Quién soy? de hoy</strong>
         <small>Teléfono en la frente · primero las cartas de la aliyá de ${diaHoy().toLowerCase()}</small></a>
       <section class="rejilla ancha">${lista.join("")}</section>
@@ -841,7 +939,7 @@
 
   /* =========================================================
      Los Guardianes del Pacto: aventura con muñequitos.
-     Cada parashá tiene su propio tablero de 49 casillas (7 etapas, una por día)
+     Cada parashá tiene su propio tablero de 49 casillas (7 etapas)
      con un recorrido y un orden de casillas distintos.
      ========================================================= */
   const FIGURAS = [
@@ -899,17 +997,19 @@
   /* [nombre, color, icono, qué hace] */
   const TIPOS = {
     s: ["Inicio", "#2e7d32", "⛺", "Campamento de Israel"],
-    h: ["Lectura", "#f3dfae", "📜", "Lee la aliyá del día · +1 moneda"],
-    q: ["Sabiduría", "#1e63c6", "📖", "Pregunta · +2 monedas si aciertas"],
-    r: ["Desafío", "#c62828", "⚔️", "Reto · +2 monedas si lo logras"],
+    h: ["Lectura", "#f3dfae", "📜", "Lee la aliyá y avanza · +1 moneda"],
+    q: ["Sabiduría", "#1e63c6", "📖", "Pregunta · si aciertas avanzas y ganas 2 monedas"],
+    r: ["Desafío", "#c62828", "⚔️", "Reto · si lo logras avanzas y ganas 2 monedas"],
     b: ["Bendición", "#f2b705", "⭐", "Avanza y recibe 1 moneda"],
     p: ["Prueba", "#6d4c41", "⚠️", "Retrocede"],
-    v: ["Reflexión", "#2e7d32", "💚", "Reflexiona y comparte · +1 moneda"],
-    y: ["Memoria", "#7b3fa0", "🧠", "Memoriza y aprende · +1 moneda"],
-    e: ["En equipo", "#ef6c00", "👥", "Todos participan · todos ganan 1 moneda"],
+    v: ["Reflexión", "#2e7d32", "💚", "Comparte y avanza · +1 moneda"],
+    y: ["Memoria", "#7b3fa0", "🧠", "Memoriza · si lo dices bien avanzas"],
+    e: ["En equipo", "#ef6c00", "👥", "Todos hacen la mímica · si adivinas avanzas"],
     x: ["Especial", "#00838f", "✨", "Casilla especial de la parashá"],
     z: ["Bendición final", "#f2b705", "🌟", "Recibe 2 monedas"],
-    f: ["Meta", "#1b5e20", "🏞️", "¡Has cumplido el pacto!"]
+    f: ["Meta", "#1b5e20", "🏞️", "¡Has cumplido el pacto!"],
+    pen: ["Penitencia", "#d81b60", "🤪", "Si fallas, cumples una penitencia y te quedas"],
+    pacto: ["Prueba del pacto", "#1e3a8a", "🛡️", ""]
   };
   const ESPECIALES = [["lanzar", "Vuelve a lanzar el dado."], ["ofrenda", "Recibe 2 monedas Shalom."],
     ["companero", "Elige a otro jugador para avanzar 1 casilla contigo."], ["descanso", "Descansa 1 turno, pero gana 1 moneda Shalom."]];
@@ -1024,15 +1124,15 @@
 
   // Leyenda de casillas y especiales (para la app y para imprimir)
   function leyendaHTML(d, tb) {
-    const tipos = ["h", "q", "r", "b", "v", "y", "e", "p"];
+    const tipos = ["q", "r", "y", "e", "v", "h", "b", "p", "pen"];
     const esp = tb.C.filter(c => c[0] === "x");
     return `<section class="leyenda">
       <h3>Tipos de casillas</h3>
       <ul class="tipos">${tipos.map(t => `<li><span class="cuadro" style="background:${TIPOS[t][1]}">${TIPOS[t][2]}</span><span><strong>${TIPOS[t][0]}</strong><small>${TIPOS[t][3]}</small></span></li>`).join("")}</ul>
       <h3>Casillas especiales${d.general ? "" : " de " + nombreP()}</h3>
       <ul class="tipos">${esp.map(c => `<li><span class="cuadro" style="background:${TIPOS.x[1]}">${c[2].split(" ")[0]}</span><span><strong>${esc(c[2].split(" ").slice(1).join(" "))}</strong><small>${c[3]}</small></span></li>`).join("")}</ul>
-      <h3>Etapas (un día cada una)</h3>
-      <ul class="etapas">${d.al.map((a, k) => `<li><span class="punto" style="background:${COLORES_ETAPA[k]}"></span>${d.general ? "" : `<strong>${DIAS[k]}</strong> · `}${a[0]} ${esc(a[1])}</li>`).join("")}</ul>
+      <h3>Etapas de ${d.general ? "la Torá" : "la parashá"}</h3>
+      <ul class="etapas">${d.al.map((a, k) => `<li><span class="punto" style="background:${COLORES_ETAPA[k]}"></span><strong>Etapa ${k + 1}</strong> · ${a[0]} ${esc(a[1])}</li>`).join("")}</ul>
     </section>`;
   }
   const requisitosHTML = () => {
@@ -1040,7 +1140,8 @@
     return `<section class="objetivo"><h3>🛡️ Objetivo</h3><p>Ser el primero en llegar a la meta cumpliendo el pacto. Para ganar debes tener:</p>
       <ul><li>🪙 Al menos ${R.mon} monedas Shalom</li><li>📖 ${R.sab} respuestas correctas de Sabiduría</li>
       ${R.des ? `<li>⚔️ ${R.des} desafíos cumplidos</li>` : ""}${R.ref ? `<li>💚 ${R.ref} reflexión compartida</li>` : ""}</ul>
-      <p class="sub">Si llegas a la meta sin cumplirlo todo, en tus siguientes turnos harás una prueba del pacto hasta completarlo.</p></section>`;
+      <p><strong>Cómo se avanza:</strong> lanzas el dado y sale la carta de la casilla a la que llegarías. Si respondes bien o cumples, avanzas; si no, haces una penitencia y te quedas donde estabas.</p>
+      <p class="sub">Si llegas a la meta sin cumplirlo todo, en tus siguientes turnos harás la prueba del pacto hasta completarlo.</p></section>`;
   };
 
   function aventura() {
@@ -1054,7 +1155,7 @@
     jug.forEach((j, k) => { if (!(j.f >= 0 && j.f < FIGURAS.length)) j.f = k; while (jug.slice(0, k).some(o => o.f === j.f)) j.f = (j.f + 1) % FIGURAS.length; });
     function preparar() {
       main.innerHTML = `${cabezaJuego("Los Guardianes del Pacto")}
-        <p class="sub">${d.general ? "Tablero de toda la Torá" : `Tablero de ${nombreP()}: ${NOMBRE_DISENO[tb.diseno]}`} · 49 casillas · 7 etapas, una por día</p>
+        <p class="sub">${d.general ? "Tablero de toda la Torá" : `Tablero de ${nombreP()}: ${NOMBRE_DISENO[tb.diseno]}`} · 49 casillas · 7 etapas</p>
         <section class="tablero-caja">${svgTablero(d, tb, sub).svg}</section>
         ${x ? `<p class="verso-tablero">«${x.frase.split(" — ")[0]}» <small>${x.frase.split(" — ")[1] || ""}</small></p>` : ""}
         <h3>¿Cuántos juegan?</h3>
@@ -1082,6 +1183,35 @@
     preparar();
   }
 
+  const PENITENCIAS = {
+    ninos: ["Imita a un camello caminando por el desierto.", "Salta en un pie mientras cuentas hasta diez.", "Haz reír a alguien sin hablar.",
+      "Canta una alabanza corta.", "Di tres cosas que Adonai creó, ¡rápido!", "Camina como pingüino hasta la puerta y regresa.",
+      "Haz el sonido de tres animales de la tevá.", "Da un abrazo a cada jugador.", "Di «Shalom» con tres voces distintas.",
+      "Haz cinco sentadillas diciendo «Baruj Hashem»."],
+    jovenes: ["Recita de memoria un versículo que sepas.", "Haz diez sentadillas mientras dices los cinco libros de la Torá.",
+      "Explica en 20 segundos qué aprendiste hoy.", "Di el Shemá sin equivocarte.", "Imita a un personaje de la parashá; los demás adivinan.",
+      "Canta el coro de una alabanza.", "Di tres cualidades de alguien que está jugando.", "Habla 15 segundos sobre la parashá sin detenerte.",
+      "Di las Diez Palabras que recuerdes.", "Di tu nombre al revés y tu personaje bíblico favorito."]
+  };
+
+  // Ventanita flotante para las cartas del juego
+  function modal(html, botones) {
+    return new Promise(res => {
+      let m = $("#modal");
+      if (!m) { m = document.createElement("div"); m.id = "modal"; m.className = "modal"; document.body.appendChild(m); }
+      m.innerHTML = `<section class="carta-juego" role="dialog" aria-modal="true">${html}
+        <p class="acciones-modal">${botones.map((b, k) => `<button class="btn ${b[1] || ""}" data-k="${k}">${b[0]}</button>`).join("")}</p></section>`;
+      m.hidden = false;
+      m.querySelectorAll(".acciones-modal button").forEach(b => b.addEventListener("click", () => res(+b.dataset.k)));
+      const primero = m.querySelector(".acciones-modal button"); if (primero) primero.focus();
+    });
+  }
+  const carta = (tipo, titulo, cuerpo, pie) => {
+    const T = TIPOS[tipo], claro = ["h", "b", "z"].includes(tipo);
+    return `<header class="cj-cab" style="background:${T[1]};color:${claro ? "#3e2723" : "#fff"}"><span class="cj-ico">${T[2]}</span><span>${T[0]}</span><small>${pie || ""}</small></header>
+      <div class="cj-cuerpo">${titulo ? `<h3>${titulo}</h3>` : ""}${cuerpo || ""}</div>`;
+  };
+
   function partida(d, tb, sub, J) {
     const x = d.general ? null : plus(), R = REQUISITOS(), FIN = 48;
     const titulo = d.general ? "Los Guardianes del Pacto" : "Los Guardianes del Pacto · " + nombreP();
@@ -1096,6 +1226,8 @@
             : VERSOS.slice(0, 3).map(v => ({ t: "«" + v.t + "»", r: v.r }))),
       ...d.mj.map(m => ({ t: `${m[0]} significa «${m[1]}»`, r: "" }))]); let nmo = 0;
     const mimicas = mezclar(d.ca); let nm = 0;
+    const penit = mezclar(PENITENCIAS[zona]); let npe = 0;
+    const etapaDe = (i) => Math.min(6, Math.floor(i / 7));
     const falta = (j) => [j.mon < R.mon ? `🪙 ${R.mon - j.mon} monedas Shalom` : "", j.sab < R.sab ? `📖 ${R.sab - j.sab} de Sabiduría` : "",
       j.des < R.des ? `⚔️ ${R.des - j.des} desafío${R.des - j.des > 1 ? "s" : ""}` : "", j.ref < R.ref ? `💚 ${R.ref - j.ref} reflexión` : ""].filter(Boolean);
 
@@ -1116,6 +1248,13 @@
         $("#ficha" + k).setAttribute("transform", `translate(${px + dx},${py + 16 + dy}) scale(${juntos ? 0.56 : 0.8})`);
       });
     }
+    function resaltar(i) {
+      quitarResalte();
+      const [px, py] = t0.pos(i);
+      $("#fichas").insertAdjacentHTML("afterbegin", `<rect id="destino" class="destino" x="${px - 25}" y="${py - 25}" width="50" height="50" rx="11"/>`);
+      const r = $("#destino"); if (r && r.scrollIntoView) r.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    function quitarResalte() { const r = $("#destino"); if (r) r.remove(); }
     function marcador() {
       $("#marcador").innerHTML = J.map((j, k) => `<span class="chipj ${k === turno ? "turno" : ""}">${muneco(j.f, 16)} ${esc(j.nombre)} · ${j.pos + 1} · 🪙${j.mon} · 📖${j.sab}${R.des ? ` · ⚔️${j.des}` : ""}${R.ref ? ` · 💚${j.ref}` : ""}${j.meta ? " · 🏞️" : ""}</span>`).join("");
     }
@@ -1126,96 +1265,110 @@
         const nueva = j.pos + dir;
         if (nueva < 0 || nueva > FIN) break;
         j.pos = nueva; colocar(); marcador();
-        await espera(260);
+        await espera(240);
       }
       const f = $("#ficha" + J.indexOf(j));
       if (f && f.scrollIntoView) f.scrollIntoView({ block: "center", behavior: "smooth" });
     }
-    const hoja = (html, botones) => new Promise(res => {
-      if (!viva()) return;
-      $("#mando").innerHTML = `<section class="evento">${html}</section>
-        <p class="fila acciones">${botones.map((b, k) => `<button class="btn ${b[1] || ""}" data-k="${k}">${b[0]}</button>`).join("")}</p>`;
-      $("#mando").querySelectorAll(".acciones button").forEach(b => b.addEventListener("click", () => res(+b.dataset.k)));
-    });
-    const cabecera = (j, tipo) => {
-      const st = Math.min(6, Math.floor(j.pos / 7)), a = d.al[st], T = TIPOS[tipo];
-      return (txt) => `<p class="sub">${a[0]} ${d.general ? "" : DIAS[st] + " · "}${esc(a[1])} · casilla ${j.pos + 1}</p>
-        <h3><span class="tipo-chip" style="background:${T[1]};color:${["h", "b", "z"].includes(tipo) ? "#3e2723" : "#fff"}">${T[2]} ${T[0]}</span></h3>${txt}`;
-    };
-    async function preguntaPara(j, cab) {
+
+    /* ---- Cartas: devuelven true si el jugador cumple ---- */
+    async function penitencia(j, pie) {
+      const p = penit[npe++ % penit.length];
+      await modal(carta("pen", `Penitencia para ${esc(j.nombre)}`, `<p class="memo">${p}</p><p class="sub">Los demás verifican que la cumpla.</p>`, pie), [["✔ Cumplí la penitencia", "oro"]]);
+    }
+    async function hacerPregunta(j, pie, premio) {
       const q = preguntas[np++ % preguntas.length], ops = mezclar(q.o);
-      const k = await hoja(cab(`<p><strong>${q.p}</strong></p>`), ops.map(o => [o, "linea"]));
+      const k = await modal(carta("q", q.p, "", pie), ops.map(o => [o, "opcion-m"]));
       const bien = ops[k] === q.o[0];
       if (bien) { j.mon += 2; j.sab++; }
-      await hoja(cab(`<p>${bien ? "✅ ¡Correcto! +2 🪙" : "La respuesta es: <strong>" + q.o[0] + "</strong>"}</p>${q.r ? `<p class="sub">📖 ${q.r}</p>` : ""}`), [["Seguir", "oro"]]);
+      await modal(carta("q", bien ? "✅ ¡Correcto!" : "❌ No era esa",
+        `<p>${bien ? `<span class="premio">${premio}</span>` : `La respuesta correcta es: <strong>${q.o[0]}</strong>`}</p>${q.r ? `<p class="sub">📖 ${q.r}</p>` : ""}`, pie),
+        [[bien ? "Continuar ➜" : "Ir a la penitencia", "oro"]]);
+      if (!bien) await penitencia(j, pie);
+      return bien;
     }
-    async function retoPara(j, cab) {
+    async function hacerReto(j, pie) {
       const reto = retos[nr++ % retos.length];
-      const ok = await hoja(cab(`<p><strong>${reto}</strong></p><p class="sub">Los demás deciden si ${esc(j.nombre)} lo logró. Premio: 2 🪙</p>`), [["¡Lo logró!", "oro"], ["Esta vez no", "linea"]]);
-      if (ok === 0) { j.mon += 2; j.des++; }
+      const ok = await modal(carta("r", `Desafío para ${esc(j.nombre)}`, `<p class="memo">${reto}</p><p class="sub">Los demás deciden si lo logró. Premio: 2 🪙</p>`, pie),
+        [["¡Lo logró!", "oro"], ["No lo logró", "linea"]]);
+      if (ok === 0) { j.mon += 2; j.des++; return true; }
+      await penitencia(j, pie); return false;
     }
-    async function reflexionPara(j, cab) {
+    async function hacerReflexion(j, pie) {
       const t = refl[nv++ % refl.length];
-      await hoja(cab(`<p><strong>${t}</strong></p><p class="sub">${esc(j.nombre)} comparte su respuesta con todos.</p>`), [["Lo compartí · +1 🪙", "oro"]]);
-      j.mon++; j.ref++;
+      await modal(carta("v", t, `<p class="sub">${esc(j.nombre)} comparte su respuesta con todos.</p><p class="premio">+1 🪙</p>`, pie), [["Lo compartí ➜", "oro"]]);
+      j.mon++; j.ref++; return true;
     }
-    async function evento(j, c) {
-      const cab = cabecera(j, c[0]);
+    async function hacerMemoria(j, pie) {
+      const m = memo[nmo++ % memo.length];
+      await modal(carta("y", "Memoriza esto", `<p class="memo">${esc(m.t)}${m.r ? `<br><small>${m.r}</small>` : ""}</p>`, pie), [["Ya lo memoricé", "oro"]]);
+      const ok = await modal(carta("y", `${esc(j.nombre)}, dilo sin mirar`, `<p class="sub">Los demás revisan si lo dijo bien.</p>`, pie), [["¡Lo dijo bien! +1 🪙", "oro"], ["Aún no", "linea"]]);
+      if (ok === 0) { j.mon++; return true; }
+      await penitencia(j, pie); return false;
+    }
+    async function hacerEquipo(j, pie) {
+      const cm = mimicas[nm++ % mimicas.length];
+      await modal(carta("e", `${esc(j.nombre)}, cierra los ojos`, `<p>Los demás miran la palabra y hacen juntos la mímica, sin hablar.</p>`, pie), [["👀 Ver la palabra", "oro"]]);
+      const ok = await modal(carta("e", esc(cm[1]), `<p class="sub">Idea: ${esc(cm[2])}</p>`, pie), [["¡Adivinó! Todos +1 🪙", "oro"], ["No adivinó", "linea"]]);
+      if (ok === 0) { J.forEach(o => o.mon++); return true; }
+      return false;
+    }
+    async function cartaDestino(j, c, dest, pie) {
+      const avanzar = [["Avanzar ➜", "oro"]];
+      if (c[0] === "q") return { ok: await hacerPregunta(j, pie, `Avanzas a la casilla ${dest + 1} y ganas 2 🪙.`) };
+      if (c[0] === "r") return { ok: await hacerReto(j, pie) };
+      if (c[0] === "v") return { ok: await hacerReflexion(j, pie) };
+      if (c[0] === "y") return { ok: await hacerMemoria(j, pie) };
+      if (c[0] === "e") return { ok: await hacerEquipo(j, pie) };
       if (c[0] === "h") {
-        const al = d.al[c[1]]; j.mon++;
-        await hoja(cab(`<p><strong>${al[0]} ${esc(al[1])}</strong></p><p>${al[2]}</p>${al[3] ? `<p class="sub">📖 ${al[3]}</p>` : ""}<p>+1 🪙 para ${esc(j.nombre)}</p>`), [["Seguir", "oro"]]);
-      } else if (c[0] === "q") await preguntaPara(j, cab);
-      else if (c[0] === "r") await retoPara(j, cab);
-      else if (c[0] === "v") await reflexionPara(j, cab);
-      else if (c[0] === "y") {
-        const m = memo[nmo++ % memo.length];
-        await hoja(cab(`<p>Memoriza esto:</p><p class="memo">${esc(m.t)}${m.r ? `<br><small>${m.r}</small>` : ""}</p>`), [["Ya lo memoricé", "oro"]]);
-        const ok = await hoja(cab(`<p>Ahora ${esc(j.nombre)} lo dice sin mirar. Los demás revisan.</p>`), [["¡Lo dijo bien! +1 🪙", "oro"], ["Aún no", "linea"]]);
-        if (ok === 0) j.mon++;
-      } else if (c[0] === "e") {
-        const cm = mimicas[nm++ % mimicas.length];
-        await hoja(cab(`<p><strong>${esc(j.nombre)}, cierra los ojos.</strong> Los demás miran la pantalla y hacen juntos la mímica, sin hablar.</p>`), [["👀 Ver la palabra", "oro"]]);
-        const ok = await hoja(cab(`<p class="memo">${esc(cm[1])}</p><p class="sub">Idea: ${esc(cm[2])}</p>`), [[`¡Adivinó! Todos +1 🪙`, "oro"], ["No adivinó", "linea"]]);
-        if (ok === 0) J.forEach(o => o.mon++);
-      } else if (c[0] === "b") {
-        j.mon++; await hoja(cab(`<p>${c[1]} Avanza ${c[2]} y recibe 1 🪙.</p>`), [["¡Amén!", "oro"]]); await mover(j, c[2]);
-      } else if (c[0] === "z") {
-        j.mon += 2; await hoja(cab(`<p>¡Ya casi llegas a la meta! Recibe 2 🪙.</p>`), [["¡Amén!", "oro"]]);
-      } else if (c[0] === "p") {
-        await hoja(cab(`<p>${c[1]} Retrocede ${c[2]}.</p>`), [["Entendido", ""]]); await mover(j, -c[2]);
-      } else if (c[0] === "x") {
-        const txt = `<p><strong>${esc(c[2])}:</strong> ${c[3]}</p>`;
-        if (c[1] === "lanzar") { await hoja(cab(txt), [["🎲 ¡Otra vez!", "oro"]]); return "otra"; }
-        if (c[1] === "ofrenda") { j.mon += 2; await hoja(cab(txt), [["¡Gracias!", "oro"]]); }
-        else if (c[1] === "descanso") { j.mon++; j.pierde = true; await hoja(cab(txt), [["Entendido", ""]]); }
-        else {
-          const otros = J.filter(o => o !== j);
-          if (!otros.length) { await hoja(cab(txt + "<p>Juegas solo: avanzas 1 casilla.</p>"), [["Seguir", "oro"]]); await mover(j, 1); }
-          else { const k = await hoja(cab(txt + "<p>¿A quién eliges?</p>"), otros.map(o => [esc(o.nombre), "linea"])); await mover(j, 1); await mover(otros[k], 1); }
-        }
+        const al = d.al[c[1]];
+        await modal(carta("h", `${al[0]} ${esc(al[1])}`, `<p>${al[2]}</p>${al[3] ? `<p class="sub">📖 ${al[3]}</p>` : ""}<p class="premio">+1 🪙</p>`, pie), avanzar);
+        j.mon++; return { ok: true };
       }
-      return "";
+      if (c[0] === "b") { await modal(carta("b", "Bendición", `<p>${c[1]}</p><p class="premio">Avanzas ${c[2]} más y ganas 1 🪙.</p>`, pie), avanzar); j.mon++; return { ok: true, luego: () => mover(j, c[2]) }; }
+      if (c[0] === "z") { await modal(carta("z", "Bendición final", `<p>¡Ya casi llegas a la meta!</p><p class="premio">+2 🪙</p>`, pie), avanzar); j.mon += 2; return { ok: true }; }
+      if (c[0] === "p") { await modal(carta("p", "Prueba", `<p>${c[1]}</p><p><strong>Llegas y retrocedes ${c[2]}.</strong></p>`, pie), avanzar); return { ok: true, luego: () => mover(j, -c[2]) }; }
+      if (c[0] === "x") {
+        const txt = `<p class="memo">${esc(c[2])}</p><p>${c[3]}</p>`;
+        if (c[1] === "companero") {
+          const otros = J.filter(o => o !== j);
+          if (!otros.length) { await modal(carta("x", "Casilla especial", txt + "<p>Juegas solo: avanzas 1 casilla más.</p>", pie), avanzar); return { ok: true, luego: () => mover(j, 1) }; }
+          const k = await modal(carta("x", "Casilla especial", txt + "<p><strong>¿A quién eliges?</strong></p>", pie), otros.map(o => [esc(o.nombre), "opcion-m"]));
+          return { ok: true, luego: async () => { await mover(j, 1); await mover(otros[k], 1); } };
+        }
+        await modal(carta("x", "Casilla especial", txt, pie), avanzar);
+        if (c[1] === "lanzar") return { ok: true, otra: true };
+        if (c[1] === "ofrenda") j.mon += 2;
+        if (c[1] === "descanso") { j.mon++; j.pierde = true; }
+        return { ok: true };
+      }
+      if (c[0] === "f") return { ok: await hacerPregunta(j, pie + " · prueba final", "¡Entras a la meta!") };
+      return { ok: true };
     }
     async function pruebaDelPacto(j) {
-      const cab = (txt) => `<p class="sub">🏞️ En la meta · faltan: ${falta(j).join(" · ")}</p><h3><span class="tipo-chip" style="background:#1e3a8a;color:#fff">🛡️ Prueba del pacto</span></h3>${txt}`;
-      if (j.sab < R.sab) await preguntaPara(j, cab);
-      else if (j.des < R.des) await retoPara(j, cab);
-      else if (j.ref < R.ref) await reflexionPara(j, cab);
-      else await preguntaPara(j, cab);
+      const pie = "Prueba del pacto · faltan: " + falta(j).join(", ");
+      await modal(carta("pacto", `${esc(j.nombre)} está en la meta`, `<p>Para cumplir el pacto todavía le falta:</p><ul>${falta(j).map(t => `<li>${t}</li>`).join("")}</ul>`, ""), [["Hacer la prueba ➜", "oro"]]);
+      if (j.sab < R.sab) await hacerPregunta(j, pie, "+2 🪙 y 1 de Sabiduría.");
+      else if (j.des < R.des) await hacerReto(j, pie);
+      else if (j.ref < R.ref) await hacerReflexion(j, pie);
+      else await hacerPregunta(j, pie, "+2 🪙.");
     }
+
     async function esperarDado() {
+      if (!viva()) return;
       const j = J[turno];
       marcador();
       if (j.pierde) {
         j.pierde = false;
-        await hoja(`<p class="turno-de">${muneco(j.f, 28)} <strong>${esc(j.nombre)} descansa este turno ⛺</strong></p>`, [["Seguir", "oro"]]);
-        turno = (turno + 1) % J.length; return esperarDado();
+        await modal(carta("x", `${esc(j.nombre)} descansa este turno`, `<p>⛺ Se queda en el campamento y el turno pasa al siguiente jugador.</p>`, ""), [["Continuar", "oro"]]);
+        cerrarModal(); turno = (turno + 1) % J.length; return esperarDado();
       }
       $("#mando").innerHTML = `<p class="turno-de">${muneco(j.f, 28)} <strong>Turno de ${esc(j.nombre)}</strong>${j.meta ? " · en la meta" : ""}</p>
         <p class="fila acciones"><button class="btn oro dado" id="dado">${j.meta ? "🛡️ Hacer la prueba del pacto" : "🎲 Lanzar el dado"}</button></p>`;
       $("#dado").addEventListener("click", jugar);
     }
     function terminar(g) {
+      cerrarModal();
       const orden = J.slice().sort((a, b) => (b.meta - a.meta) || (b.pos - a.pos) || (b.mon - a.mon));
       const premio = Math.min(g.mon, 25); ganar(premio);
       main.innerHTML = `${cabezaJuego("Los Guardianes del Pacto")}<section class="final">
@@ -1229,28 +1382,41 @@
     async function jugar() {
       if (ocupado) return; ocupado = true;
       const j = J[turno];
-      let r = "";
+      let otra = false;
       if (j.meta) await pruebaDelPacto(j);
       else {
         const caras = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"], dd = 1 + Math.floor(Math.random() * 6), boton = $("#dado");
         boton.disabled = true;
         for (let k = 0; k < 7; k++) { if (!viva()) return; boton.textContent = caras[Math.floor(Math.random() * 6)]; await espera(80); }
         boton.innerHTML = `<span class="cara">${caras[dd - 1]}</span> ¡Sacaste ${dd}!`;
-        await espera(450);
-        await mover(j, dd);
+        const dest = Math.min(FIN, j.pos + dd);
+        resaltar(dest);
+        await espera(650);
         if (!viva()) return;
-        if (j.pos < FIN) r = await evento(j, tb.C[j.pos]);
+        const pie = `🎲 ${dd} · casilla ${dest + 1} · etapa ${etapaDe(dest) + 1}`;
+        const r = await cartaDestino(j, tb.C[dest], dest, pie);
+        cerrarModal(); quitarResalte();
+        if (!viva()) return;
+        if (r.ok) {
+          await mover(j, dest - j.pos);
+          if (r.luego) await r.luego();
+          otra = !!r.otra;
+        }
       }
       if (!viva()) return;
       for (const o of J) {
         if (o.pos === FIN && !o.meta) {
           o.meta = true; marcador();
-          if (falta(o).length) await hoja(`<h3>🏞️ ¡${esc(o.nombre)} llegó a la meta!</h3><p>Para cumplir el pacto todavía le falta:</p><ul>${falta(o).map(t => `<li>${t}</li>`).join("")}</ul><p class="sub">En sus próximos turnos hará una prueba del pacto.</p>`, [["Seguir", "oro"]]);
+          if (falta(o).length) {
+            await modal(carta("pacto", `¡${esc(o.nombre)} llegó a la meta!`, `<p>Para cumplir el pacto todavía le falta:</p><ul>${falta(o).map(t => `<li>${t}</li>`).join("")}</ul><p class="sub">En sus próximos turnos hará la prueba del pacto.</p>`, ""), [["Continuar", "oro"]]);
+            cerrarModal();
+          }
         }
       }
+      cerrarModal();
       const g = J.find(o => o.meta && !falta(o).length);
       if (g) return terminar(g);
-      if (r !== "otra") turno = (turno + 1) % J.length;
+      if (!otra) turno = (turno + 1) % J.length;
       ocupado = false;
       esperarDado();
     }
@@ -1263,6 +1429,8 @@
     leyenda: (i) => { const d = datos(i); return d ? leyendaHTML(d, armarTablero(d, i)) : ""; },
     disenos: (i) => { const d = datos(i); return d ? NOMBRE_DISENO[armarTablero(d, i).diseno] : ""; },
     figura: (k) => `<svg viewBox="-16 -50 32 57" xmlns="http://www.w3.org/2000/svg">${figura(FIGURAS[k])}</svg>`,
+    mosaico: (i) => `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${mosaicoSVG(i)}</svg>`,
+    cartel: (i) => `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${cartelSVG(i)}</svg>`,
     figuras: FIGURAS.map(f => f.n)
   };
 
@@ -1385,8 +1553,9 @@
   }
 
   /* ---------- Rutas ---------- */
+  function cerrarModal() { const m = document.getElementById("modal"); if (m) { m.hidden = true; m.innerHTML = ""; } }
   function ruta() {
-    clearInterval(reloj); quitarSensor();
+    clearInterval(reloj); quitarSensor(); cerrarModal();
     const [a, b, c] = location.hash.replace(/^#\/?/, "").split("/");
     general = c === "torah";
     document.querySelectorAll(".menu a").forEach(l => {

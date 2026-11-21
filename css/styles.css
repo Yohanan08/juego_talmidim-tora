@@ -319,6 +319,44 @@ body[data-zona="jovenes"] .hoy-dia { color: var(--oro); }
 .ficha .figura { filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
 .final .muneco { display: block; margin: 0 auto; }
 
+/* Ventanita flotante del juego */
+.modal { position: fixed; inset: 0; z-index: 50; background: rgba(8, 16, 40, .62); display: grid; place-items: center; padding: 16px; backdrop-filter: blur(2px); }
+.modal[hidden] { display: none; }
+.carta-juego { width: min(420px, 100%); max-height: 88vh; overflow: auto; background: #fffaf0; color: #13233f; border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .45); border: 4px solid #6d4524; animation: aparece .22s ease-out; }
+.cj-cab { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-weight: 800; font-size: 1.1rem; border-radius: 17px 17px 0 0; }
+.cj-cab .cj-ico { font-size: 1.6rem; line-height: 1; }
+.cj-cab small { margin-left: auto; font-size: .74rem; font-weight: 700; opacity: .92; text-align: right; }
+.cj-cuerpo { padding: 14px 18px 4px; }
+.cj-cuerpo h3 { font-size: 1.22rem; margin: .1em 0 .5em; line-height: 1.3; }
+.cj-cuerpo ul { margin: .3em 0 .6em; }
+.carta-juego .sub { color: #5b6b86; }
+.carta-juego .memo { background: #eef3ff; color: #13233f; }
+.acciones-modal { display: grid; gap: 9px; padding: 8px 18px 18px; margin: 0; }
+.acciones-modal .btn { width: 100%; text-align: center; }
+.acciones-modal .btn.opcion-m { background: #fff; color: #13233f; box-shadow: inset 0 0 0 2px #1e63c6, 0 3px 0 #1e63c6; }
+.acciones-modal .btn.linea { color: #13233f; box-shadow: inset 0 0 0 2px #5b6b86; }
+.premio { font-weight: 800; color: #2e7d32; }
+@keyframes aparece { from { transform: scale(.88); opacity: 0; } to { transform: none; opacity: 1; } }
+.destino { fill: none; stroke: #ffeb3b; stroke-width: 5; animation: latido .7s infinite alternate; }
+@keyframes latido { from { stroke-opacity: .3; } to { stroke-opacity: 1; } }
+
+/* Resumen completo */
+.resumen { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.resumen li { background: var(--tarjeta); border-radius: 16px; box-shadow: var(--sombra); padding: 12px 16px; }
+.resumen h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 .4em; font-size: 1.08rem; }
+.resumen p { margin: 0 0 .4em; font-size: 1.05rem; line-height: 1.6; }
+.num-aliya { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #13233f; font-weight: 800; font-size: .9rem; border: 2px solid #13233f; }
+
+/* Galería de rompecabezas */
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; margin: 10px 0; }
+.mini { border: 3px solid transparent; border-radius: 14px; background: var(--tarjeta); padding: 5px; box-shadow: var(--sombra); display: flex; flex-direction: column;
+  align-items: center; gap: 4px; color: var(--tinta); font-weight: 800; font-size: .76rem; }
+.mini svg { width: 100%; height: 64px; display: block; }
+.mini.activa { border-color: var(--oro); }
+.pieza { overflow: hidden; }
+.giro { display: block; width: 100%; height: 100%; transition: transform .18s ease; }
+
 /* Menú inferior */
 .menu {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; justify-content: space-around;
