@@ -488,6 +488,6 @@ const MESA = [
     archivo: "juegos-de-mesa/profecias-del-mashiaj.pdf"
   },
   /* Cuando tengas los PDF, colócalos en la carpeta juegos-de-mesa/ y escribe aquí el nombre del archivo */
-  { titulo: "Los Guardianes del Pacto", emoji: "🛡️", edad: "Juego del ministerio", desc: "Juego de mesa bíblico del ministerio.", archivo: null },
+  { titulo: "Los Guardianes del Pacto · Pinjás", emoji: "🛡️", edad: "Juego del ministerio · tablero ilustrado", desc: "El tablero original de la parashá 41, Pinjás. Las parashot de Bereshit traen su propio tablero en su PDF.", archivo: "juegos-de-mesa/guardianes-del-pacto-pinjas.pdf" },
   { titulo: "Academia Torah Kids", emoji: "🎓", edad: "Juego del ministerio", desc: "Juegos educativos para los más pequeños.", archivo: null }
 ];

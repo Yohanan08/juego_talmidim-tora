@@ -260,6 +260,65 @@ body[data-zona="jovenes"] .palabra .texto-hebreo { color: var(--oro); }
 .par.hecha { border-color: var(--ok); background: var(--ok); color: #fff; }
 .par.hecha small { color: #e6ffe9; }
 
+/* Parashá de la semana y aliyá del día */
+.antetitulo { margin: 0; font-size: .85rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.heroe h1 small { font-size: .95rem; font-weight: 600; opacity: .9; }
+.hoy { background: var(--tarjeta); border-radius: var(--radio); box-shadow: var(--sombra); border-left: 8px solid var(--oro); padding: 14px 16px; margin-bottom: 16px; }
+.hoy h2 { margin: .2em 0 .3em; }
+.hoy p { margin: 0 0 .4em; }
+.hoy-dia { font-weight: 800; color: var(--azul); }
+body[data-zona="jovenes"] .hoy-dia { color: var(--oro); }
+.titulo-sec { margin: 22px 0 10px; font-size: 1.2rem; }
+.semana { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.semana li { background: var(--tarjeta); border-radius: 14px; box-shadow: var(--sombra); padding: 2px 14px; }
+.semana li.es-hoy { outline: 3px solid var(--oro); }
+.semana summary { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px 0; font-weight: 700; list-style: none; }
+.semana summary::-webkit-details-marker { display: none; }
+.semana .dia { min-width: 5.6em; font-size: .82rem; font-weight: 800; color: var(--suave); text-transform: uppercase; }
+.semana p { margin: 0 0 .5em; }
+.insignia { margin-left: auto; background: var(--oro); color: #222; border-radius: 99px; padding: 1px 10px; font-size: .78rem; font-weight: 800; }
+.insignia-frente { min-height: 1.4em; margin: 10px 0 0; font-weight: 800; color: #fff3b0; }
+.selp { margin-top: 18px; padding: 12px 14px; background: var(--cielo); border-radius: 16px; }
+.selp .fila { margin: 6px 0; }
+.selp .sub { margin: 4px 0 0; font-size: .85rem; }
+.fuente { margin: 0; font-size: .85rem; font-weight: 800; color: var(--suave); }
+.tarjeta.destacada.morada { background: linear-gradient(135deg, #8e24aa, #5e35b1); }
+.generales { margin: 18px 0; background: var(--tarjeta); border-radius: 16px; box-shadow: var(--sombra); padding: 4px 14px 14px; }
+.generales summary { cursor: pointer; font-weight: 800; padding: 10px 0; }
+.final-mashiaj { margin-top: 22px; }
+.final-mashiaj h3 { font-size: 1.15rem; }
+.mas summary { cursor: pointer; font-weight: 700; margin-top: 6px; }
+.carta .pila { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.carta .emo { font-size: 1.8rem; line-height: 1.1; }
+.carta .fuerte { font-weight: 800; font-size: .95rem; }
+.huecos span.esp { border-bottom: 0; width: .8em; }
+.niveles .btn { padding: 8px 14px; }
+.interruptor { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.interruptor input { width: 22px; height: 22px; }
+.dia-orden { display: block; font-size: .8rem; color: var(--ok); font-weight: 800; }
+
+/* Los Guardianes del Pacto */
+.tablero-caja { margin: 8px 0; }
+.tablero.guardianes { width: 100%; height: auto; display: block; border-radius: 16px; box-shadow: var(--sombra); background: none; }
+.verso-tablero { background: #1e3a8a; color: #fff; border-radius: 12px; padding: 8px 12px; text-align: center; font-weight: 700; margin: 8px 0; }
+.verso-tablero small { color: #ffe082; font-weight: 600; }
+.objetivo { background: #fff6d6; color: #3a2c00; border: 2px solid var(--oro); border-radius: 16px; padding: 12px 14px; margin: 12px 0; }
+.objetivo ul { margin: .3em 0 .5em; padding-left: 1.2em; }
+.objetivo .sub { color: #6b5a2a; }
+.reglas { background: var(--tarjeta); border-radius: 16px; box-shadow: var(--sombra); padding: 4px 14px 12px; margin: 12px 0; }
+.reglas summary { cursor: pointer; font-weight: 800; padding: 10px 0; }
+.leyenda h3 { font-size: 1rem; margin: 12px 0 6px; }
+.tipos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.tipos li { display: flex; align-items: center; gap: 8px; }
+.tipos .cuadro { width: 34px; height: 34px; border-radius: 8px; border: 2px solid #4e342e; display: grid; place-items: center; font-size: 1.05rem; flex: none; }
+.tipos small { display: block; color: var(--suave); line-height: 1.25; }
+.etapas { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.etapas .punto { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #4e342e; margin-right: 6px; vertical-align: -1px; }
+.tipo-chip { display: inline-block; border-radius: 99px; padding: 3px 12px; font-size: .95rem; border: 2px solid #4e342e; }
+.memo { font-size: 1.15rem; font-weight: 800; background: var(--cielo); border-radius: 12px; padding: 8px 12px; }
+.ficha .figura { filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+.final .muneco { display: block; margin: 0 auto; }
+
 /* Menú inferior */
 .menu {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; justify-content: space-around;
