@@ -1,8 +1,8 @@
 /* Service worker — permite usar la app sin internet.
    Cada vez que cambies archivos, sube el número de versión. */
-const VERSION = "talmidim-v10";
+const VERSION = "talmidim-v11";
 const ARCHIVOS = [
-  "./", "index.html", "css/styles.css", "js/data.js", "js/dibujos.js", "js/bereshit.js", "js/parashot-juegos.js", "js/resumenes.js", "js/app.js", "manifest.json",
+  "./", "index.html", "css/styles.css", "js/data.js", "js/dibujos.js", "js/bereshit.js", "js/parashot-juegos.js", "js/resumenes.js", "js/cartas.js", "js/app.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png",
   "juegos-de-mesa/camino-a-la-tierra-prometida.pdf",
   "juegos-de-mesa/memoria-alef-bet.pdf",

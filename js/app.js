@@ -28,6 +28,63 @@
     $("#zonaBtn").textContent = esNino() ? "🧒 Niños" : "🧑 Jóvenes";
     $("#estrellas").textContent = "⭐ " + estrellas;
   }
+  /* ---------- Sonidos (Web Audio, sin archivos) y confeti ---------- */
+  const Sonido = (() => {
+    let ctx = null;
+    const activo = () => guardado.get("sonido", true);
+    const ac = () => {
+      if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
+      if (ctx && ctx.state === "suspended") ctx.resume();
+      return ctx;
+    };
+    const nota = (f, t0, dur, tipo = "sine", vol = 0.15) => {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime + t0, o = c.createOscillator(), g = c.createGain();
+      o.type = tipo; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+    };
+    const ruido = (t0, dur, vol = 0.2, freq = 1800) => {
+      const c = ac(); if (!c) return;
+      const n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+      for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      f.type = "bandpass"; f.frequency.value = freq; g.gain.value = vol;
+      s.buffer = b; s.connect(f); f.connect(g); g.connect(c.destination); s.start(c.currentTime + t0);
+    };
+    const S = {
+      bien: () => { nota(660, 0, .12, "triangle"); nota(880, .09, .12, "triangle"); nota(1320, .18, .22, "triangle"); },
+      mal: () => { nota(240, 0, .22, "sawtooth", .07); nota(170, .18, .32, "sawtooth", .07); },
+      pasar: () => { nota(420, 0, .12, "square", .05); nota(300, .1, .16, "square", .05); },
+      tic: () => nota(1050, 0, .05, "square", .04),
+      carta: () => ruido(0, .12, .25, 3200),
+      paso: () => nota(560, 0, .07, "triangle", .1),
+      dado: () => { for (let i = 0; i < 7; i++) ruido(i * .07, .05, .35, 900 + Math.random() * 900); },
+      fin: () => { nota(523, 0, .18, "sawtooth", .08); nota(392, .2, .4, "sawtooth", .08); },
+      ganar: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, i * .13, i === 5 ? .5 : .16, "triangle", .14))
+    };
+    return {
+      activo,
+      alternar() { guardado.set("sonido", !activo()); return activo(); },
+      preparar: ac,
+      tocar(t) { if (!activo()) return; try { if (S[t]) S[t](); } catch (e) { /* sin sonido */ } }
+    };
+  })();
+  function confeti(ms = 3000) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas"); c.className = "confeti"; document.body.appendChild(c);
+    const x = c.getContext("2d"), W = c.width = innerWidth, H = c.height = innerHeight;
+    const cols = ["#f5b301", "#0038b8", "#1e9e5a", "#d93b3b", "#7b3fa0", "#00a3c4", "#ffffff"];
+    const ps = Array.from({ length: 170 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .4, y: H * .4, vx: (Math.random() - .5) * 14, vy: -Math.random() * 15 - 4,
+      r: Math.random() * 7 + 5, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6, va: (Math.random() - .5) * .35 }));
+    const t0 = performance.now();
+    (function cuadro(t) {
+      x.clearRect(0, 0, W, H);
+      ps.forEach(p => { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+      if (t - t0 < ms) requestAnimationFrame(cuadro); else c.remove();
+    })(t0);
+  }
   function ganar(n) { if (n > 0) { estrellas += n; guardado.set("estrellas", estrellas); pintarBarra(); } }
 
   $("#zonaBtn").addEventListener("click", () => {
@@ -54,7 +111,7 @@
   const plus = (i = P) => (typeof BERESHIT_PLUS !== "undefined" && BERESHIT_PLUS[i]) || null;
   const D = () => general ? null : datos();
   const nombreP = (i = P) => PARASHOT[i][1];
-  const pdfParasha = (i = P) => `parashot/bereshit-${String(i + 1).padStart(2, "0")}.pdf`;
+  const pdfParasha = (i = P) => `parashot/parasha-${String(i + 1).padStart(2, "0")}.pdf`;
   const colores = (t) => t.replace(/\[(\d)\]/g, '<b class="k$1">').replace(/\[\/\]/g, "</b>");
 
   function buscarParasha(titulo) {
@@ -124,7 +181,7 @@
       x ? tarjeta("#f9a825", "#/parasha/colorear", "🎨", "Colorear", "Dibujo de " + p[1]) : "",
       x ? tarjeta("#ef6c00", "#/parasha/rompe", "🧩", "Rompecabezas", "4 imágenes · 2 formas de jugar") : "",
       tarjeta("#00897b", "#/juego/aventura", "🛡️", "Guardianes del Pacto", d ? "Tablero de " + p[1] : "Tablero con muñequitos"),
-      tarjeta("#8e24aa", "#/juego/quien", "🎭", "¿Quién soy?", d ? "Mímica de la aliyá de hoy" : "Mímica en la frente"),
+      tarjeta("#8e24aa", "#/juego/quien", "🎭", "¿Quién soy?", d ? "El concurso de la parashá" : "Mímica en la frente"),
       tarjeta("#d81b60", "#/juegos", "🎮", "Más juegos", d ? "Todos de " + p[1] : "De toda la Torá")
     ].join("");
     main.innerHTML = `
@@ -197,7 +254,7 @@
       cuerpo = `<p style="font-size:1.15rem">${p[4]}</p>
         <section class="caja pregunta"><h3>💬 Pregunta</h3><p>${p[5]}</p></section>
         <section class="caja"><h3>👨‍👩‍👧‍👦 Reto familiar</h3><p>${RETOS[P % RETOS.length]}</p></section>
-        <p class="sub" style="margin-top:12px">La historia con colores, el dibujo para colorear, el rompecabezas, la lectura día por día y la conexión con el Mashíaj de esta parashá llegan en las próximas entregas. Ya están completas las 12 parashot de Bereshit.</p>`;
+        <p class="sub" style="margin-top:12px">La historia con colores, el dibujo para colorear, el rompecabezas, la lectura día por día y la conexión con el Mashíaj de esta parashá llegan en las próximas entregas. Ya están completos los libros de Bereshit y Shemot (23 parashot); Vayikrá, Bemidbar y Devarim llegan por etapas.</p>`;
     } else if (esNino()) {
       cuerpo = `${dibujoSVG(P)}
         <section class="cuento">${x.n.map(t => `<p>${colores(t)}</p>`).join("")}</section>
@@ -466,8 +523,8 @@
       <p class="sub">Hoy es ${diaHoy()} · aliyá ${h}: ${d.al[h - 1][0]} ${d.al[h - 1][1]}</p>
       <a class="tarjeta destacada" href="#/juego/aventura"><span class="ico">🛡️</span><strong>Los Guardianes del Pacto · ${p[1]}</strong>
         <small>Tablero propio de esta parashá con muñequitos · 49 casillas · preguntas y penitencias</small></a>
-      <a class="tarjeta destacada morada" href="#/juego/quien"><span class="ico">🎭</span><strong>¿Quién soy? de hoy</strong>
-        <small>Teléfono en la frente · primero las cartas de la aliyá de ${diaHoy().toLowerCase()}</small></a>
+      <a class="tarjeta destacada morada" href="#/juego/quien"><span class="ico">🎭</span><strong>¿Quién soy? · El concurso</strong>
+        <small>Concurso en equipos · teléfono en la frente · cartas sacadas de las 7 aliyot</small></a>
       <section class="rejilla ancha">${lista.join("")}</section>
       <details class="generales"><summary>🌍 Juegos de toda la Torá</summary><section class="rejilla">${generales.join("")}</section></details>
       ${selectorParasha()}`;
@@ -818,101 +875,187 @@
     pinta(false);
   }
 
-  /* ---------- ¿Quién soy? (mímica de la aliyá del día, inclinando el teléfono) ---------- */
+  /* ---------- ¿Quién soy? · concurso de la parashá ----------
+     Cartas sacadas del texto de cada aliyá (js/cartas.js).
+     Categorías, modos (mímica, describir, dibujar), equipos y marcador.
+     Al final de cada turno, cada carta muestra su versículo. */
+  const CAT = {
+    P: { n: "Personaje", e: "👤", c: "#6a1b9a" },
+    L: { n: "Lugar", e: "🏞️", c: "#1b7a3d" },
+    O: { n: "Objeto", e: "📦", c: "#c75000" },
+    S: { n: "Suceso", e: "⚡", c: "#0d47a1" }
+  };
+  const MODOS = {
+    mimica: { e: "🎭", n: "Mímica", d: "Sin hablar, solo con gestos." },
+    describir: { e: "🗣️", n: "Describir", d: "Explícalo sin decir la palabra." },
+    dibujar: { e: "✏️", n: "Dibujar", d: "Dibújalo en papel o en el aire, sin letras." },
+    mezcla: { e: "🎲", n: "Mezclado", d: "Cada carta trae su propio modo." }
+  };
+  const EQUIPOS = [{ c: "#1565c0", e: "🦁" }, { c: "#e0a100", e: "🦅" }];
+  const chipCat = (k) => `<span class="chip-cat" style="--c:${CAT[k].c}">${CAT[k].e} ${CAT[k].n}</span>`;
+
   function quien() {
     clearInterval(reloj); quitarSensor();
     const d = D(), h = aliyaHoy();
-    let modo = guardado.get("quien_modo", "toda");
-    const mazoNuevo = () => {
-      if (!d) return mezclar(PERSONAJES.filter(p => esNino() ? p[2] === 1 : true)).map(p => ({ n: p[0], m: p[1], a: 0 }));
-      const c = d.ca.map(x => ({ n: x[1], m: x[2], a: x[0] }));
-      const hoy = mezclar(c.filter(x => x.a === h)), antes = mezclar(c.filter(x => x.a < h)), despues = mezclar(c.filter(x => x.a > h));
-      return modo === "hoy" ? [...hoy, ...antes] : [...hoy, ...antes, ...despues];
+    const fuente = (!general && typeof CARTAS !== "undefined" && CARTAS[P]) || null;
+    const todas = fuente
+      ? fuente.map(x => ({ a: x[0], cat: x[1], n: x[2], pista: x[3], ref: x[4], v: x[5] }))
+      : PERSONAJES.filter(p => esNino() ? p[2] === 1 : true).map(p => ({ a: 0, cat: "P", n: p[0], pista: p[1], ref: "", v: "" }));
+    const conf = Object.assign({ modo: "mimica", cats: "PLOS", equipos: 2, nombres: ["Leones de Yehudá", "Águilas de Israel"], rondas: 2, seg: 60, orden: "hoy" },
+      guardado.get("qs_conf", {}));
+    const guardar = () => guardado.set("qs_conf", conf);
+    let mazo = [], pos = 0, turno = 0, puntos = [0, 0], jugadas = [], pantalla = null;
+
+    const armarMazo = () => {
+      const c = todas.filter(x => conf.cats.includes(x.cat));
+      const base = c.length ? c : todas;
+      if (!fuente || conf.orden === "toda") return mezclar(base);
+      return [...mezclar(base.filter(x => x.a === h)), ...mezclar(base.filter(x => x.a !== h))];
     };
-    let mazo = mazoNuevo();
-    let i = 0, seg = 60, bien = [], paso = [], armado = false, pausa = true, audio = null, pantalla = null;
+    const sacar = () => { if (pos >= mazo.length) { mazo = mezclar(mazo); pos = 0; } return mazo[pos++]; };
+    const totalTurnos = () => conf.equipos * conf.rondas;
+    const eqDe = (t) => t % conf.equipos;
+    const nombreEq = (k) => conf.equipos === 1 ? "Tu equipo" : (conf.nombres[k] || "Equipo " + (k + 1));
+    const marcador = () => conf.equipos === 1 ? `<div class="qs-marcador"><span style="--c:${EQUIPOS[0].c}">${EQUIPOS[0].e} ${puntos[0]} pts</span></div>`
+      : `<div class="qs-marcador">${[0, 1].map(k => `<span style="--c:${EQUIPOS[k].c}">${EQUIPOS[k].e} ${esc(nombreEq(k))} <b>${puntos[k]}</b></span>`).join("")}</div>`;
+    const seg = (grupo, valor, items) => `<div class="segmento" data-g="${grupo}">${items.map(([v, t]) =>
+      `<button type="button" class="${String(conf[grupo]) === String(v) ? "on" : ""}" data-v="${v}">${t}</button>`).join("")}</div>`;
+
     function intro() {
-      mazo = mazoNuevo();
+      quitarCapa();
       const al = d ? d.al[h - 1] : null;
-      main.innerHTML = `${cabezaJuego("¿Quién soy?")}
-        ${al ? `<section class="hoy"><p class="hoy-dia">Hoy es ${diaHoy()} · Aliyá ${h}</p><h2>${al[0]} ${al[1]}</h2>
-          <p class="sub">Las cartas de la aliyá de hoy salen primero y llevan ⭐. Luego vienen las de los días anteriores.</p></section>
-          <p class="fila"><button class="btn ${modo === "hoy" ? "oro" : "linea"} modo" data-m="hoy">Hasta hoy (aliyot 1 a ${h})</button>
-            <button class="btn ${modo === "toda" ? "oro" : "linea"} modo" data-m="toda">Toda la parashá</button></p>
-          <p class="sub">${mazo.length} cartas en el mazo.</p>` : ""}
-        <ol class="pasos">
-          <li>Pon el teléfono en tu <strong>frente</strong>, derecho, con la pantalla hacia los demás. ¡Sin mirar!</li>
-          <li>Los demás hacen la <strong>mímica</strong>, sin hablar.</li>
-          <li>¿Adivinaste? Inclina el teléfono <strong>hacia abajo</strong> ⬇️ (pantalla mirando al piso). Sale «¡Correcto!» y aparece otra carta.</li>
-          <li>¿No sabes? Inclínalo <strong>hacia arriba</strong> ⬆️ (pantalla mirando al techo) para cambiarla.</li>
-          <li>Después de cada movimiento, vuelve el teléfono a la frente. Tienes 60 segundos.</li>
-        </ol>
-        <p class="fila"><button class="btn oro" id="ya">¡Empezar!</button></p>
-        <p class="sub">Si tu teléfono pregunta por el permiso de movimiento, toca «Permitir». Si no tiene sensor, usa los botones de la pantalla.</p>`;
-      main.querySelectorAll(".modo").forEach(b => b.addEventListener("click", () => { modo = b.dataset.m; guardado.set("quien_modo", modo); intro(); }));
-      $("#ya").addEventListener("click", jugar);
+      const cuenta = Object.keys(CAT).map(k => [k, todas.filter(x => x.cat === k).length]);
+      main.innerHTML = `${cabezaJuego("¿Quién soy? · El concurso")}
+        <section class="qs-portada">
+          <p class="qs-lema">${fuente ? `${todas.length} cartas sacadas del texto de las 7 aliyot de <strong>${esc(nombreP())}</strong>` : "Personajes de todo el Tanaj"}</p>
+          ${al ? `<p class="sub">⭐ Aliyá de hoy: <strong>${h}. ${esc(al[1])}</strong></p>` : ""}
+        </section>
+        <section class="qs-opciones">
+          <h3>1 · ¿Cómo se juega cada carta?</h3>
+          ${seg("modo", conf.modo, Object.entries(MODOS).map(([k, m]) => [k, `${m.e} ${m.n}`]))}
+          <p class="sub">${MODOS[conf.modo].d}</p>
+          ${fuente ? `<h3>2 · Categorías</h3>
+          <div class="segmento multi" data-g="cats">${cuenta.map(([k, n]) => `<button type="button" class="${conf.cats.includes(k) ? "on" : ""}" data-v="${k}" style="--c:${CAT[k].c}">${CAT[k].e} ${CAT[k].n} <small>${n}</small></button>`).join("")}</div>
+          <h3>3 · ¿Qué cartas salen primero?</h3>
+          ${seg("orden", conf.orden, [["hoy", "⭐ Las de la aliyá de hoy"], ["toda", "🔀 Toda la parashá revuelta"]])}` : ""}
+          <h3>${fuente ? 4 : 2} · Equipos</h3>
+          ${seg("equipos", conf.equipos, [[1, "👤 Un solo equipo"], [2, "⚔️ Dos equipos"]])}
+          ${conf.equipos === 2 ? `<div class="qs-nombres">${[0, 1].map(k => `<label style="--c:${EQUIPOS[k].c}">${EQUIPOS[k].e}<input id="nom${k}" maxlength="22" value="${esc(conf.nombres[k])}" aria-label="Nombre del equipo ${k + 1}"></label>`).join("")}</div>` : ""}
+          <h3>${fuente ? 5 : 3} · Rondas y tiempo</h3>
+          ${seg("rondas", conf.rondas, [[1, "1 ronda"], [2, "2 rondas"], [3, "3 rondas"]])}
+          ${seg("seg", conf.seg, [[45, "⏱️ 45 s"], [60, "⏱️ 60 s"], [90, "⏱️ 90 s"]])}
+        </section>
+        <details class="pasos-det"><summary>📖 Cómo se juega</summary><ol class="pasos">
+          <li>Un jugador del equipo pone el teléfono en su <strong>frente</strong>, con la pantalla hacia los demás. ¡Sin mirar!</li>
+          <li>Su equipo le da pistas según el modo de la carta: mímica, describir o dibujar.</li>
+          <li>¿Adivinó? Inclina el teléfono <strong>hacia abajo</strong> ⬇️. ¿No sabe? <strong>Hacia arriba</strong> ⬆️ para pasar. También hay botones.</li>
+          <li>Cada acierto vale 1 punto. Al terminar el tiempo se ven las cartas con su versículo y juega el otro equipo.</li>
+        </ol></details>
+        <p class="fila"><button class="btn oro grande-btn" id="ya">🎬 ¡Empezar el concurso!</button>
+          <button class="btn linea" id="son">${Sonido.activo() ? "🔊 Sonido" : "🔇 Sin sonido"}</button></p>`;
+      main.querySelectorAll(".segmento").forEach(s => s.addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        const g = s.dataset.g, v = b.dataset.v;
+        if (g === "cats") {
+          let c = conf.cats.includes(v) ? conf.cats.replace(v, "") : conf.cats + v;
+          conf.cats = c || v;
+        } else conf[g] = /^\d+$/.test(v) ? +v : v;
+        leerNombres(); guardar(); intro();
+      }));
+      $("#son").addEventListener("click", () => { Sonido.alternar(); intro(); });
+      $("#ya").addEventListener("click", () => {
+        leerNombres(); guardar(); Sonido.preparar();
+        mazo = armarMazo(); pos = 0; turno = 0; puntos = [0, 0];
+        antesDelTurno();
+      });
     }
-    const sonido = (ok) => {
-      try {
-        if (navigator.vibrate) navigator.vibrate(ok ? 120 : [60, 60, 60]);
-        if (!audio) return;
-        const o = audio.createOscillator(), g = audio.createGain();
-        o.frequency.value = ok ? 880 : 300; g.gain.value = 0.15;
-        o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + (ok ? 0.18 : 0.3));
-      } catch (e) { /* sin sonido */ }
-    };
-    const fin = () => {
-      clearInterval(reloj); quitarSensor();
-      try { if (pantalla) pantalla.release(); } catch (e) { /* nada */ }
-      ganar(bien.length);
-      main.innerHTML = `${cabezaJuego("¿Quién soy?")}<section class="final">
-        <p class="grande">🎭</p><h2>¡Adivinaste ${bien.length}!</h2>
-        <p>${bien.length ? "✅ " + bien.map(esc).join(", ") : "¡La próxima sale mejor!"}</p>
-        ${paso.length ? `<p class="sub">Pasaron: ${paso.map(esc).join(", ")}</p>` : ""}
-        <p>Ganaste ${bien.length} ⭐</p>
-        <p class="fila" style="justify-content:center"><button class="btn" id="otra">Siguiente jugador</button></p></section>`;
-      $("#otra").addEventListener("click", quien);
-    };
-    const carta = () => {
-      if (i >= mazo.length) return fin();
-      const f = $(".frente"); if (!f) return;
-      f.className = "frente";
-      const c = mazo[i];
-      $("#insignia").textContent = c.a ? (c.a === h ? "⭐ Aliyá de hoy" : "Aliyá " + c.a + " · " + DIAS[c.a - 1]) : "";
-      $("#nombre").textContent = c.n;
-      $("#mimica").textContent = "🎭 " + c.m;
-      pausa = false;
-    };
-    const marcar = (ok) => {
-      if (pausa || !$(".frente")) return;
-      pausa = true; armado = false;
-      (ok ? bien : paso).push(mazo[i].n);
-      sonido(ok);
-      $(".frente").className = "frente " + (ok ? "acierto" : "cambio");
-      $("#insignia").textContent = "";
-      $("#nombre").textContent = ok ? "¡Correcto!" : "Paso";
-      $("#mimica").textContent = ok ? "✅" : "🔄";
-      setTimeout(() => { i++; carta(); }, 900);
-    };
-    async function jugar() {
-      try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
-      try {
-        if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
-      } catch (e) { /* se juega con botones */ }
-      try { if (navigator.wakeLock) pantalla = await navigator.wakeLock.request("screen"); } catch (e) { pantalla = null; }
+    const leerNombres = () => [0, 1].forEach(k => { const i = $("#nom" + k); if (i) conf.nombres[k] = i.value.trim() || conf.nombres[k]; });
 
-      main.innerHTML = `<section class="frente">
-          <p class="reloj" id="reloj">60</p>
-          <p class="insignia-frente" id="insignia"></p>
-          <h1 id="nombre">3</h1>
-          <p class="mimica" id="mimica">¡Ponlo en tu frente!</p>
-          <p class="guia">⬇️ abajo = ¡Correcto! · ⬆️ arriba = cambiar</p>
-          <p class="fila botones"><button class="btn linea" id="pasar">Cambiar</button><button class="btn oro" id="si">¡Adivinó!</button></p>
+    function antesDelTurno() {
+      quitarCapa();
+      const k = eqDe(turno), ronda = Math.floor(turno / conf.equipos) + 1;
+      main.innerHTML = `${cabezaJuego("¿Quién soy? · El concurso")}
+        ${marcador()}
+        <section class="qs-turno" style="--c:${EQUIPOS[k].c}">
+          <p class="sub">Ronda ${ronda} de ${conf.rondas}</p>
+          <p class="grande">${EQUIPOS[k].e}</p>
+          <h2>Turno de ${esc(nombreEq(k))}</h2>
+          <p>Elijan quién se pone el teléfono en la frente. Tienen <strong>${conf.seg} segundos</strong>.</p>
+          <p class="sub">${MODOS[conf.modo].e} ${MODOS[conf.modo].n} · ${MODOS[conf.modo].d}</p>
+          <p class="fila" style="justify-content:center"><button class="btn oro grande-btn" id="listos">¡Listos!</button></p>
         </section>`;
-      $("#si").addEventListener("click", () => marcar(true));
-      $("#pasar").addEventListener("click", () => marcar(false));
+      $("#listos").addEventListener("click", jugarTurno);
+    }
 
-      // v = hacia dónde mira la pantalla: 1 techo · 0 al frente · -1 piso (sirve con el teléfono vertical u horizontal)
+    function quitarCapa() {
+      const c = document.getElementById("capaConcurso"); if (c) c.remove();
+      document.body.classList.remove("sin-scroll");
+    }
+
+    async function jugarTurno() {
+      try { if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) { /* botones */ }
+      try { if (navigator.wakeLock) pantalla = await navigator.wakeLock.request("screen"); } catch (e) { pantalla = null; }
+      const k = eqDe(turno);
+      jugadas = [];
+      let restante = conf.seg, armado = false, pausa = true, actual = null;
+      const capa = document.createElement("section");
+      capa.id = "capaConcurso"; capa.className = "concurso";
+      capa.innerHTML = `
+        <div class="cc-top"><button class="cc-x" id="ccx" aria-label="Salir">✕</button>
+          <span class="cc-eq" style="--c:${EQUIPOS[k].c}">${EQUIPOS[k].e} ${esc(nombreEq(k))} · <b id="ccp">0</b></span>
+          <span class="cc-seg" id="ccs">${restante}</span></div>
+        <div class="cc-barra"><i id="ccb"></i></div>
+        <div class="cc-carta" id="ccc">
+          <p class="cc-cat" id="cccat"></p>
+          <h1 id="ccn">3</h1>
+          <p class="cc-modo" id="ccm">¡Pon el teléfono en tu frente!</p>
+          <p class="cc-al" id="cca"></p>
+        </div>
+        <p class="cc-guia">⬇️ abajo = ¡Correcto! · ⬆️ arriba = Pasar</p>
+        <div class="cc-bot"><button id="ccpas">🔄 Pasar</button><button id="ccsi">✅ ¡Correcto!</button></div>`;
+      document.body.appendChild(capa); document.body.classList.add("sin-scroll");
+      const el = (id) => document.getElementById(id);
+      const pintarCarta = () => {
+        actual = sacar();
+        const m = conf.modo === "mezcla" ? ["mimica", "describir", "dibujar"][Math.floor(Math.random() * 3)] : conf.modo;
+        actual.modo = m;
+        capa.style.setProperty("--cat", CAT[actual.cat].c);
+        capa.classList.remove("acierto", "cambio");
+        el("cccat").textContent = CAT[actual.cat].e + " " + CAT[actual.cat].n.toUpperCase();
+        el("ccn").textContent = actual.n;
+        el("ccm").textContent = m === "mimica" ? "🎭 " + actual.pista : m === "describir" ? "🗣️ Descríbelo sin decir la palabra" : "✏️ Dibújalo sin letras ni números";
+        el("cca").textContent = actual.a ? (actual.a === h ? "⭐ Aliyá de hoy" : "Aliyá " + actual.a) : "";
+        const c = el("ccc"); c.classList.remove("entra"); void c.offsetWidth; c.classList.add("entra");
+        Sonido.tocar("carta");
+        pausa = false;
+      };
+      const marcar = (ok) => {
+        if (pausa) return;
+        pausa = true; armado = false;
+        jugadas.push({ c: actual, ok });
+        if (ok) { puntos[k]++; el("ccp").textContent = puntos[k]; }
+        Sonido.tocar(ok ? "bien" : "pasar");
+        try { if (navigator.vibrate) navigator.vibrate(ok ? 120 : [60, 60, 60]); } catch (e) { /* nada */ }
+        capa.classList.add(ok ? "acierto" : "cambio");
+        el("cccat").textContent = "";
+        el("ccn").textContent = ok ? "¡Correcto!" : "Paso";
+        el("ccm").textContent = ok ? "+1 punto" : "🔄 Otra carta";
+        el("cca").textContent = "";
+        setTimeout(() => { if (restante > 0 && document.getElementById("capaConcurso")) pintarCarta(); }, 850);
+      };
+      const terminar = (salir) => {
+        clearInterval(reloj); quitarSensor();
+        try { if (pantalla) pantalla.release(); } catch (e) { /* nada */ }
+        if (salir) { quitarCapa(); return intro(); }
+        pausa = true;
+        Sonido.tocar("fin");
+        capa.classList.remove("acierto", "cambio"); capa.classList.add("tiempo");
+        el("cccat").textContent = ""; el("ccn").textContent = "¡Tiempo!"; el("ccm").textContent = ""; el("cca").textContent = "";
+        setTimeout(resumen, 1400);
+      };
+      el("ccsi").addEventListener("click", () => marcar(true));
+      el("ccpas").addEventListener("click", () => marcar(false));
+      el("ccx").addEventListener("click", () => terminar(true));
       sensor = (e) => {
         if (e.beta === null || e.gamma === null) return;
         const g = Math.PI / 180, v = Math.cos(e.beta * g) * Math.cos(e.gamma * g);
@@ -921,18 +1064,61 @@
         if (v < -0.6) marcar(true); else if (v > 0.6) marcar(false);
       };
       window.addEventListener("deviceorientation", sensor);
-
       let previa = 3;
+      Sonido.tocar("tic");
       reloj = setInterval(() => {
-        if (!$("#reloj")) { clearInterval(reloj); quitarSensor(); return; }
+        if (!document.getElementById("capaConcurso")) { clearInterval(reloj); quitarSensor(); return; }
         if (previa > 0) {
           previa--;
-          if (previa > 0) { $("#nombre").textContent = previa; return; }
-          return carta();
+          if (previa > 0) { el("ccn").textContent = previa; Sonido.tocar("tic"); return; }
+          el("ccb").style.width = "100%";
+          return pintarCarta();
         }
-        seg--; $("#reloj").textContent = seg;
-        if (seg <= 0) fin();
+        restante--;
+        el("ccs").textContent = restante;
+        el("ccb").style.width = (restante / conf.seg * 100) + "%";
+        if (restante <= 5 && restante > 0) { capa.classList.add("urgente"); Sonido.tocar("tic"); }
+        if (restante <= 0) terminar(false);
       }, 1000);
+    }
+
+    function resumen() {
+      quitarCapa();
+      const k = eqDe(turno), ronda = Math.floor(turno / conf.equipos) + 1;
+      const bien = jugadas.filter(j => j.ok).length;
+      const ultimo = turno + 1 >= totalTurnos();
+      main.innerHTML = `${cabezaJuego("¿Quién soy? · El concurso")}
+        ${marcador()}
+        <section class="qs-turno" style="--c:${EQUIPOS[k].c}">
+          <p class="sub">Ronda ${ronda} de ${conf.rondas}</p>
+          <h2>${EQUIPOS[k].e} ${esc(nombreEq(k))}</h2>
+          <p class="qs-puntos">+${bien}</p>
+          <p>${bien === 1 ? "1 carta adivinada" : bien + " cartas adivinadas"} de ${jugadas.length}</p>
+        </section>
+        ${jugadas.length ? `<h3 class="qs-tit">📜 Las cartas de este turno en la Escritura</h3>
+        <ul class="qs-lista">${jugadas.map(j => `<li class="${j.ok ? "ok" : "no"}">
+          <div class="qs-cab">${chipCat(j.c.cat)}<strong>${j.ok ? "✅" : "🔄"} ${esc(j.c.n)}</strong></div>
+          ${j.c.v ? `<blockquote>«${esc(j.c.v)}»<cite>${esc(j.c.ref)}${j.c.a ? " · Aliyá " + j.c.a : ""}</cite></blockquote>` : ""}</li>`).join("")}</ul>` : ""}
+        <p class="fila" style="justify-content:center"><button class="btn oro grande-btn" id="sig">${ultimo ? "🏆 Ver el resultado" : "Siguiente turno ▶"}</button></p>`;
+      $("#sig").addEventListener("click", () => { turno++; ultimo ? final() : antesDelTurno(); });
+      window.scrollTo(0, 0);
+    }
+
+    function final() {
+      const total = puntos[0] + puntos[1];
+      const gana = conf.equipos === 1 ? 0 : puntos[0] === puntos[1] ? -1 : (puntos[0] > puntos[1] ? 0 : 1);
+      ganar(total);
+      main.innerHTML = `${cabezaJuego("¿Quién soy? · El concurso")}
+        <section class="final qs-final">
+          <p class="grande">🏆</p>
+          <h2>${conf.equipos === 1 ? `¡Adivinaron ${puntos[0]} cartas!` : gana < 0 ? "¡Empate! Los dos equipos ganan" : `¡Gana ${esc(nombreEq(gana))}!`}</h2>
+          ${marcador()}
+          <p>Ganaron ${total} ⭐ para la familia.</p>
+          <p class="sub">«Estas palabras, las cuales te estoy ordenando hoy, estarán en tu corazón; y las enseñarás cuidadosamente a tus hijos.» — Devarim 6:6-7</p>
+          <p class="fila" style="justify-content:center"><button class="btn oro" id="otra">🔁 Otra partida</button><a class="btn linea" href="#/juegos">← Juegos</a></p>
+        </section>`;
+      $("#otra").addEventListener("click", intro);
+      Sonido.tocar("ganar"); confeti();
     }
     intro();
   }
@@ -1014,7 +1200,8 @@
   const ESPECIALES = [["lanzar", "Vuelve a lanzar el dado."], ["ofrenda", "Recibe 2 monedas Shalom."],
     ["companero", "Elige a otro jugador para avanzar 1 casilla contigo."], ["descanso", "Descansa 1 turno, pero gana 1 moneda Shalom."]];
   const DISENOS = ["serpentina", "columnas", "espiral", "montana"];
-  const DISENO_PARASHA = { 0: "espiral", 1: "serpentina", 2: "columnas", 3: "montana", 4: "serpentina", 5: "columnas", 6: "montana", 7: "serpentina", 8: "columnas", 9: "espiral", 10: "montana", 11: "espiral" };
+  const DISENO_PARASHA = { 0: "espiral", 1: "serpentina", 2: "columnas", 3: "montana", 4: "serpentina", 5: "columnas", 6: "montana", 7: "serpentina", 8: "columnas", 9: "espiral", 10: "montana", 11: "espiral",
+    12: "serpentina", 13: "columnas", 14: "montana", 15: "espiral", 16: "montana", 17: "serpentina", 18: "columnas", 19: "espiral", 20: "montana", 21: "serpentina", 22: "columnas" };
   const NOMBRE_DISENO = { serpentina: "camino en serpentina", columnas: "camino en columnas", espiral: "espiral hacia el centro", montana: "subida a la montaña" };
   const REQUISITOS = () => esNino() ? { mon: 8, sab: 2, des: 0, ref: 0 } : { mon: 15, sab: 4, des: 2, ref: 1 };
 
@@ -1080,6 +1267,8 @@
   const tienda = (x, y, s, c) => `<g transform="translate(${x},${y}) scale(${s})"><path d="M-18,0 L0,-20 L18,0Z" fill="${c}" stroke="#4e342e" stroke-width="1.2"/><path d="M-5,0 L0,-11 L5,0Z" fill="#4e342e"/><path d="M0,-20 V-27" stroke="#4e342e" stroke-width="1.2"/><path d="M0,-27 l7,2.5 l-7,2.5z" fill="#1e3a8a"/></g>`;
   const FUENTE = "font-family:Nunito,'Segoe UI',system-ui,sans-serif";
 
+  const nombreCasilla = (c) => c[0] === "h" ? "Aliyá " + (c[1] + 1) : c[0] === "x" ? c[2].split(" ").slice(1).join(" ")
+    : c[0] === "z" ? "Bendición" : c[0] === "s" ? "Campamento" : TIPOS[c[0]][0];
   function svgTablero(d, tb, subtitulo, fichas = "") {
     const PY = { serpentina: 62, montana: 62, columnas: 57, espiral: 54 }[tb.diseno];
     const X0 = 5, Y0 = 104, W = 360, H = Y0 + 7 * PY + 14;
@@ -1095,7 +1284,8 @@
         <rect x="-18" y="-19.5" width="36" height="9" rx="4.5" fill="#fff" opacity=".22"/>
         ${c[0] === "s" || meta ? "" : `<circle cx="15.5" cy="-15.5" r="4.2" fill="${COLORES_ETAPA[et]}" stroke="#4e342e" stroke-width="1"/>`}
         <text x="-17" y="-8.5" style="${FUENTE};font-size:10.5px;font-weight:800" fill="${claro ? "#3e2723" : "#fff"}">${i + 1}</text>
-        <text x="0" y="14" text-anchor="middle" style="font-size:${meta ? 21 : 17}px">${ico}</text></g>`;
+        <text x="0" y="${meta ? 11 : 9}" text-anchor="middle" style="font-size:${meta ? 19 : 15}px">${ico}</text>
+        <text x="0" y="18.6" text-anchor="middle" style="${FUENTE};font-size:6.2px;font-weight:800" fill="${claro || meta ? "#3e2723" : "#fff"}"${nombreCasilla(c).length > 10 ? ' textLength="39" lengthAdjust="spacingAndGlyphs"' : ""}>${esc(nombreCasilla(c))}</text></g>`;
     };
     const svg = `<svg id="tablero" class="tablero guardianes" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tablero Los Guardianes del Pacto: ${esc(subtitulo)}" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -1199,18 +1389,65 @@
     return new Promise(res => {
       let m = $("#modal");
       if (!m) { m = document.createElement("div"); m.id = "modal"; m.className = "modal"; document.body.appendChild(m); }
-      m.innerHTML = `<section class="carta-juego" role="dialog" aria-modal="true">${html}
+      const nueva = m.hidden || !m.innerHTML;          // carta recién sacada del mazo: llega de espaldas y se voltea
+      const color = (html.match(/background:(#[0-9a-fA-F]{6})/) || [])[1] || "#1e3a8a";
+      const frente = `<section class="carta-juego naipe-frente" role="dialog" aria-modal="true">${html}
         <p class="acciones-modal">${botones.map((b, k) => `<button class="btn ${b[1] || ""}" data-k="${k}">${b[0]}</button>`).join("")}</p></section>`;
+      m.innerHTML = `<div class="naipe ${nueva ? "reparte" : "volteada cambia"}"><div class="naipe-in">
+        <div class="naipe-dorso" style="--t:${color}" aria-hidden="true">${DORSO}</div>${frente}</div></div>`;
       m.hidden = false;
-      m.querySelectorAll(".acciones-modal button").forEach(b => b.addEventListener("click", () => res(+b.dataset.k)));
-      const primero = m.querySelector(".acciones-modal button"); if (primero) primero.focus();
+      const n = m.querySelector(".naipe");
+      m.querySelectorAll(".acciones-modal button").forEach(b => b.addEventListener("click", () => { if (n.classList.contains("volteada")) res(+b.dataset.k); }));
+      const enfocar = () => { const primero = m.querySelector(".acciones-modal button"); if (primero) primero.focus({ preventScroll: true }); };
+      if (nueva) {
+        Sonido.tocar("carta");
+        setTimeout(() => { n.classList.add("volteada"); Sonido.tocar("paso"); setTimeout(enfocar, 450); }, 650);
+      } else enfocar();
     });
   }
+  const DORSO = `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <defs><pattern id="rombos" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="16" height="16" fill="#1e3a8a"/><rect x="5" y="5" width="6" height="6" fill="#f2b705" opacity=".35"/></pattern></defs>
+      <rect width="200" height="280" fill="url(#rombos)"/>
+      <rect x="10" y="10" width="180" height="260" rx="14" fill="none" stroke="#f2b705" stroke-width="3"/>
+      <rect x="16" y="16" width="168" height="248" rx="10" fill="none" stroke="#f2b705" stroke-width="1" opacity=".7"/>
+      <circle cx="100" cy="122" r="52" fill="#0d2463" stroke="#f2b705" stroke-width="3"/>
+      <path d="M100,86 L130,98 Q130,135 100,156 Q70,135 70,98Z" fill="#f2b705" stroke="#5d3a12" stroke-width="2"/>
+      <path d="M100,96 L121,104 Q121,131 100,146 Q79,131 79,104Z" fill="#1e63c6"/>
+      <text x="100" y="131" text-anchor="middle" font-size="26" fill="#fff">✡</text>
+      <text x="100" y="200" text-anchor="middle" style="font-family:Georgia,serif;font-size:15px;font-weight:700;letter-spacing:1px" fill="#f6e4b8">LOS GUARDIANES</text>
+      <text x="100" y="220" text-anchor="middle" style="font-family:Georgia,serif;font-size:15px;font-weight:700;letter-spacing:1px" fill="#f6e4b8">DEL PACTO</text>
+      <text x="100" y="246" text-anchor="middle" style="font-family:sans-serif;font-size:9px;font-weight:700;letter-spacing:2px" fill="#f2b705">TALMIDIM DE LA TORÁ</text></svg>`;
   const carta = (tipo, titulo, cuerpo, pie) => {
     const T = TIPOS[tipo], claro = ["h", "b", "z"].includes(tipo);
     return `<header class="cj-cab" style="background:${T[1]};color:${claro ? "#3e2723" : "#fff"}"><span class="cj-ico">${T[2]}</span><span>${T[0]}</span><small>${pie || ""}</small></header>
       <div class="cj-cuerpo">${titulo ? `<h3>${titulo}</h3>` : ""}${cuerpo || ""}</div>`;
   };
+
+  // Dado 3D: un cubo que gira y cae en la cara que salió
+  const PUNTOS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const GIRO = { 1: [0, 0], 2: [90, 0], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 6: [0, 180] };
+  async function dado3D(n, j) {
+    const cara = (k, cls) => `<div class="cara-dado ${cls}">${Array.from({ length: 9 }, (_, p) => `<i class="${PUNTOS[k].includes(p + 1) ? "pt" : ""}"></i>`).join("")}</div>`;
+    const capa = document.createElement("div");
+    capa.className = "capa-dado";
+    capa.innerHTML = `<div class="escena-dado"><div class="cubo">${cara(1, "f1")}${cara(6, "f6")}${cara(3, "f3")}${cara(4, "f4")}${cara(5, "f5")}${cara(2, "f2")}</div></div>
+      <p class="dado-txt">${j ? muneco(j.f, 26) + " " + esc(j.nombre) + " lanza…" : "Lanzando…"}</p>`;
+    document.body.appendChild(capa);
+    const cubo = capa.querySelector(".cubo");
+    cubo.style.transform = `rotateX(${Math.floor(Math.random() * 4) * 90}deg) rotateY(${Math.floor(Math.random() * 4) * 90}deg)`;
+    await espera(40);
+    const v = 2 + Math.floor(Math.random() * 2), [gx, gy] = GIRO[n];
+    Sonido.tocar("dado");
+    cubo.style.transform = `rotateX(${gx + 360 * v}deg) rotateY(${gy + 360 * (v + 1)}deg)`;
+    await espera(1250);
+    capa.querySelector(".dado-txt").innerHTML = `¡Sacaste <b>${n}</b>!`;
+    capa.classList.add("listo");
+    await espera(750);
+    capa.classList.add("sale");
+    await espera(250);
+    capa.remove();
+  }
 
   function partida(d, tb, sub, J) {
     const x = d.general ? null : plus(), R = REQUISITOS(), FIN = 48;
@@ -1225,22 +1462,57 @@
       ...(x ? [{ t: "«" + x.frase.split(" — ")[0] + "»", r: x.frase.split(" — ")[1] || "" }, { t: `${x.pal[1]} significa «${x.pal[2]}»`, r: "Palabra hebrea de " + nombreP() }]
             : VERSOS.slice(0, 3).map(v => ({ t: "«" + v.t + "»", r: v.r }))),
       ...d.mj.map(m => ({ t: `${m[0]} significa «${m[1]}»`, r: "" }))]); let nmo = 0;
-    const mimicas = mezclar(d.ca); let nm = 0;
+    const mimicas = mezclar((typeof CARTAS !== "undefined" && CARTAS[P]) || d.ca.map(c => [c[0], "P", c[1], c[2]])); let nm = 0;
     const penit = mezclar(PENITENCIAS[zona]); let npe = 0;
     const etapaDe = (i) => Math.min(6, Math.floor(i / 7));
     const falta = (j) => [j.mon < R.mon ? `🪙 ${R.mon - j.mon} monedas Shalom` : "", j.sab < R.sab ? `📖 ${R.sab - j.sab} de Sabiduría` : "",
       j.des < R.des ? `⚔️ ${R.des - j.des} desafío${R.des - j.des > 1 ? "s" : ""}` : "", j.ref < R.ref ? `💚 ${R.ref - j.ref} reflexión` : ""].filter(Boolean);
 
-    const t0 = svgTablero(d, tb, sub, J.map((j, k) => `<g class="ficha" id="ficha${k}">${figura(j.f)}</g>`).join(""));
+    const t0 = svgTablero(d, tb, sub, J.map((j, k) => `<g class="ficha" id="ficha${k}"><g class="brinco">${figura(j.f)}</g></g>`).join(""));
     main.innerHTML = `<a class="volver" href="#/juegos">← Salir del juego</a>
       <p class="fuente">${titulo}</p>
       <section class="marcador" id="marcador"></section>
-      <section class="tablero-caja">${t0.svg}</section>
+      <section class="tablero-zoom" id="tzoom">
+        <div class="tz-barra"><button id="tzMenos" aria-label="Alejar">－</button><span id="tzNivel">100%</span><button id="tzMas" aria-label="Acercar">＋</button>
+          <button id="tzFull" class="tz-full">⛶ Completa</button><button id="tzSon" aria-label="Sonido">${Sonido.activo() ? "🔊" : "🔇"}</button></div>
+        <div class="tz-vista" id="tzVista"><div class="tablero-caja" id="tzCaja">${t0.svg}</div></div>
+      </section>
       ${x ? `<p class="verso-tablero">«${x.frase.split(" — ")[0]}» <small>${x.frase.split(" — ")[1] || ""}</small></p>` : ""}
       <details class="reglas"><summary>📋 Objetivo, casillas y etapas</summary>${requisitosHTML()}${leyendaHTML(d, tb)}</details>
       <section class="mando" id="mando"></section>`;
 
     const viva = () => !!$("#tablero");
+    let zoom = guardado.get("av_zoom", 1);
+    const aplicarZoom = () => {
+      const full = $("#tzoom").classList.contains("full");
+      $("#tzCaja").style.width = full ? "" : (zoom * 100) + "%";
+      $("#tzoom").style.setProperty("--z", zoom);
+      $("#tzNivel").textContent = Math.round(zoom * 100) + "%";
+      guardado.set("av_zoom", zoom);
+      seguir(J[turno], false);
+    };
+    function seguir(j, suave = true) {   // centra la vista en el muñequito
+      const f = $("#ficha" + J.indexOf(j)), v = $("#tzVista");
+      if (!f || !v) return;
+      const a = f.getBoundingClientRect(), b = v.getBoundingClientRect();
+      v.scrollTo({ left: v.scrollLeft + a.left - b.left - b.width / 2 + a.width / 2, top: v.scrollTop + a.top - b.top - b.height / 2 + a.height / 2, behavior: suave ? "smooth" : "auto" });
+      if (!$("#tzoom").classList.contains("full") && (a.top < 70 || a.bottom > innerHeight - 160)) f.scrollIntoView({ block: "center", behavior: suave ? "smooth" : "auto" });
+    }
+    $("#tzMas").addEventListener("click", () => { zoom = Math.min(2.6, +(zoom + 0.3).toFixed(1)); aplicarZoom(); });
+    $("#tzMenos").addEventListener("click", () => { zoom = Math.max(1, +(zoom - 0.3).toFixed(1)); aplicarZoom(); });
+    $("#tzFull").addEventListener("click", () => {
+      const z = $("#tzoom"), on = z.classList.toggle("full");
+      document.body.classList.toggle("sin-scroll", on);
+      $("#tzFull").textContent = on ? "✕ Salir" : "⛶ Completa";
+      if (on && z.requestFullscreen) z.requestFullscreen().catch(() => { /* basta con la vista fija */ });
+      if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      aplicarZoom();
+    });
+    $("#tzSon").addEventListener("click", () => { $("#tzSon").textContent = Sonido.alternar() ? "🔊" : "🔇"; });
+    document.addEventListener("fullscreenchange", function salir() {
+      if (!$("#tzoom")) return document.removeEventListener("fullscreenchange", salir);
+      if (!document.fullscreenElement && $("#tzoom").classList.contains("full")) $("#tzFull").click();
+    });
     function colocar() {
       J.forEach((j, k) => {
         const [px, py] = t0.pos(j.pos), juntos = J.filter(o => o.pos === j.pos).length > 1;
@@ -1252,7 +1524,9 @@
       quitarResalte();
       const [px, py] = t0.pos(i);
       $("#fichas").insertAdjacentHTML("afterbegin", `<rect id="destino" class="destino" x="${px - 25}" y="${py - 25}" width="50" height="50" rx="11"/>`);
-      const r = $("#destino"); if (r && r.scrollIntoView) r.scrollIntoView({ block: "center", behavior: "smooth" });
+      const v = $("#tzVista"), r = $("#destino");
+      if (v && r) { const a = r.getBoundingClientRect(), b = v.getBoundingClientRect();
+        if (a.left < b.left || a.right > b.right || a.top < b.top || a.bottom > b.bottom) v.scrollTo({ left: v.scrollLeft + a.left - b.left - b.width / 2, top: v.scrollTop + a.top - b.top - b.height / 2, behavior: "smooth" }); }
     }
     function quitarResalte() { const r = $("#destino"); if (r) r.remove(); }
     function marcador() {
@@ -1265,10 +1539,13 @@
         const nueva = j.pos + dir;
         if (nueva < 0 || nueva > FIN) break;
         j.pos = nueva; colocar(); marcador();
-        await espera(240);
+        const b = $("#ficha" + J.indexOf(j) + " .brinco");
+        if (b) { b.classList.remove("salta"); void b.getBoundingClientRect(); b.classList.add("salta"); }
+        Sonido.tocar("paso");
+        if (k % 2 === 0) seguir(j);
+        await espera(300);
       }
-      const f = $("#ficha" + J.indexOf(j));
-      if (f && f.scrollIntoView) f.scrollIntoView({ block: "center", behavior: "smooth" });
+      seguir(j);
     }
 
     /* ---- Cartas: devuelven true si el jugador cumple ---- */
@@ -1280,6 +1557,7 @@
       const q = preguntas[np++ % preguntas.length], ops = mezclar(q.o);
       const k = await modal(carta("q", q.p, "", pie), ops.map(o => [o, "opcion-m"]));
       const bien = ops[k] === q.o[0];
+      Sonido.tocar(bien ? "bien" : "mal");
       if (bien) { j.mon += 2; j.sab++; }
       await modal(carta("q", bien ? "✅ ¡Correcto!" : "❌ No era esa",
         `<p>${bien ? `<span class="premio">${premio}</span>` : `La respuesta correcta es: <strong>${q.o[0]}</strong>`}</p>${q.r ? `<p class="sub">📖 ${q.r}</p>` : ""}`, pie),
@@ -1309,7 +1587,7 @@
     async function hacerEquipo(j, pie) {
       const cm = mimicas[nm++ % mimicas.length];
       await modal(carta("e", `${esc(j.nombre)}, cierra los ojos`, `<p>Los demás miran la palabra y hacen juntos la mímica, sin hablar.</p>`, pie), [["👀 Ver la palabra", "oro"]]);
-      const ok = await modal(carta("e", esc(cm[1]), `<p class="sub">Idea: ${esc(cm[2])}</p>`, pie), [["¡Adivinó! Todos +1 🪙", "oro"], ["No adivinó", "linea"]]);
+      const ok = await modal(carta("e", esc(cm[2]), `<p>${chipCat(cm[1])}</p><p class="sub">Idea: ${esc(cm[3])}</p>`, pie), [["¡Adivinó! Todos +1 🪙", "oro"], ["No adivinó", "linea"]]);
       if (ok === 0) { J.forEach(o => o.mon++); return true; }
       return false;
     }
@@ -1378,6 +1656,9 @@
         <p>${esc(g.nombre)} gana ${premio} ⭐ para la app.</p>
         <p class="fila" style="justify-content:center"><button class="btn oro" id="otra">Jugar otra vez</button></p></section>`;
       $("#otra").addEventListener("click", aventura);
+      document.body.classList.remove("sin-scroll");
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      Sonido.tocar("ganar"); confeti(4200); setTimeout(() => confeti(2600), 900);
     }
     async function jugar() {
       if (ocupado) return; ocupado = true;
@@ -1387,7 +1668,8 @@
       else {
         const caras = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"], dd = 1 + Math.floor(Math.random() * 6), boton = $("#dado");
         boton.disabled = true;
-        for (let k = 0; k < 7; k++) { if (!viva()) return; boton.textContent = caras[Math.floor(Math.random() * 6)]; await espera(80); }
+        await dado3D(dd, j);
+        if (!viva()) return;
         boton.innerHTML = `<span class="cara">${caras[dd - 1]}</span> ¡Sacaste ${dd}!`;
         const dest = Math.min(FIN, j.pos + dd);
         resaltar(dest);
@@ -1420,7 +1702,7 @@
       ocupado = false;
       esperarDado();
     }
-    colocar(); esperarDado();
+    colocar(); esperarDado(); aplicarZoom();
   }
 
   // Para imprimir el tablero y los muñequitos desde el generador de PDF
@@ -1545,9 +1827,10 @@
           <p style="margin:.5em 0 1em">${j.desc}</p>
           ${j.archivo ? `<a class="btn" href="${j.archivo}" download>⬇ Descargar PDF</a>` : `<span class="btn linea">Próximamente</span>`}
         </article>`).join("")}</section>
-      <h2 style="margin-top:24px">🎨 Las parashot de Bereshit para imprimir</h2>
-      <p class="sub">Cada PDF trae (12 hojas): el tablero de Los Guardianes del Pacto de la parashá con sus reglas, 6 muñequitos para recortar y parar, monedas Shalom y 30 cartas; además el dibujo para colorear, el rompecabezas de 12 piezas, la historia para niños, la hoja de estudio para jóvenes, la semana día por día y 14 cartas de ¿Quién soy?</p>
-      <section class="lista-pdf">${PARASHOT.slice(0, 12).map((y, i) => plus(i) ? `<a class="btn linea" href="${pdfParasha(i)}" download>${i + 1}. ${y[1]}</a>` : "").join("")}</section>
+      <h2 style="margin-top:24px">🎨 Las parashot para imprimir</h2>
+      <p class="sub">Cada PDF trae el tablero de Los Guardianes del Pacto con sus reglas, 6 muñequitos para recortar, monedas Shalom y 30 cartas; además el dibujo para colorear, los rompecabezas, la historia para niños, la hoja de estudio para jóvenes, el resumen aliyá por aliyá y las 21 cartas del concurso ¿Quién soy? con su versículo.</p>
+      ${[["📗 Bereshit", 0, 12], ["📘 Shemot", 12, 23]].map(([t, a, b]) => `<h3>${t}</h3>
+      <section class="lista-pdf">${PARASHOT.slice(a, b).map((y, k) => plus(a + k) ? `<a class="btn linea" href="${pdfParasha(a + k)}" download>${a + k + 1}. ${y[1]}</a>` : "").join("")}</section>`).join("")}
       <section class="caja pregunta"><h3>💡 Consejo</h3><p>Imprime en cartulina o pega las hojas sobre cartón para que duren más. Antes de jugar, hagan una tefilá corta y al terminar que cada uno diga algo que aprendió.</p></section>
       ${firma()}`;
   }
@@ -1556,6 +1839,8 @@
   function cerrarModal() { const m = document.getElementById("modal"); if (m) { m.hidden = true; m.innerHTML = ""; } }
   function ruta() {
     clearInterval(reloj); quitarSensor(); cerrarModal();
+    document.querySelectorAll("#capaConcurso, .capa-dado").forEach(c => c.remove()); document.body.classList.remove("sin-scroll");
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const [a, b, c] = location.hash.replace(/^#\/?/, "").split("/");
     general = c === "torah";
     document.querySelectorAll(".menu a").forEach(l => {
