@@ -989,6 +989,7 @@
 
     function quitarCapa() {
       const c = document.getElementById("capaConcurso"); if (c) c.remove();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       document.body.classList.remove("sin-scroll");
     }
 
@@ -1014,6 +1015,7 @@
         <p class="cc-guia">⬇️ abajo = ¡Correcto! · ⬆️ arriba = Pasar</p>
         <div class="cc-bot"><button id="ccpas">🔄 Pasar</button><button id="ccsi">✅ ¡Correcto!</button></div>`;
       document.body.appendChild(capa); document.body.classList.add("sin-scroll");
+      try { if (capa.requestFullscreen && !document.fullscreenElement) capa.requestFullscreen().catch(() => { /* sigue en la capa fija */ }); } catch (e) { /* nada */ }
       const el = (id) => document.getElementById(id);
       const pintarCarta = () => {
         actual = sacar();

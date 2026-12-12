@@ -432,7 +432,12 @@ body.sin-scroll { overflow: hidden; }
 #ccpas { background: rgba(255,255,255,.18); color: #fff; box-shadow: inset 0 0 0 3px #fff; } #ccsi { background: #fff; color: var(--cat); }
 .concurso.acierto .cc-bot, .concurso.cambio .cc-bot, .concurso.tiempo .cc-bot, .concurso.acierto .cc-guia, .concurso.cambio .cc-guia, .concurso.tiempo .cc-guia { visibility: hidden; }
 .concurso.acierto .cc-carta h1, .concurso.cambio .cc-carta h1, .concurso.tiempo .cc-carta h1 { animation: salto .5s ease; }
-@media (orientation: landscape) and (max-height: 500px) { .cc-carta h1 { font-size: clamp(2.4rem, 9vw, 5.5rem); margin: .1em 0; } .cc-bot button { padding: 10px; } .cc-guia { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .concurso { padding-top: 6px; padding-bottom: 6px; }
+  .cc-x { width: 34px; height: 34px; } .cc-seg { font-size: 1.1rem; } .cc-barra { margin-top: 6px; height: 7px; }
+  .cc-carta h1 { font-size: clamp(2rem, min(8vw, 17vh), 5rem); margin: .08em 0; }
+  .cc-cat { padding: 2px 12px; font-size: .8rem; } .cc-modo { font-size: 1rem; } .cc-al { margin-top: 4px; }
+  .cc-bot button { padding: 8px; font-size: 1.05rem; } .cc-guia { display: none; } }
 @keyframes entra { from { transform: translateY(40px) scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes salto { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes pulso { to { transform: scale(1.12); } }
